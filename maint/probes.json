@@ -17,7 +17,7 @@
     {"name": "YouTube Shorts", "route": "youtube.shorts", "url": "https://www.youtube.com/shorts/BGQWPY4IigY", "expect": "v", "audio": true, "id": "youtube:BGQWPY4IigY"},
     {"name": "X video", "route": "x.post", "url": "https://x.com/captainamerica/status/719944021058060289", "expect": "v", "audio": true, "id": "x:719944021058060289"},
     {"name": "X photo", "route": "x.post", "url": "https://x.com/supernaturepics/status/604341487988576256", "expect": "p", "id": "x:604341487988576256"},
-    {"name": "X post with several items", "route": "x.post", "note": "Needs a post with two or more photos or videos."},
+    {"name": "X post with several items", "route": "x.post", "url": "https://x.com/gopherfootball/status/1950259395432239395", "expect": "vpp", "audio": true, "id": "x:1950259395432239395"},
     {"name": "Reddit", "route": "reddit.post", "status": "requires_connection", "url": "https://www.reddit.com/r/videos/comments/6rrwyj/"},
     {"name": "Vimeo", "route": "vimeo.video", "status": "requires_connection", "url": "https://vimeo.com/76979871"},
     {"name": "HLS video", "route": "stream.vod", "note": "Works with any public .m3u8 or .mpd link. No small permanent sample yet."}

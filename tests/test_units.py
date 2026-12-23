@@ -160,3 +160,18 @@ def test_compatible(name, how):
 def test_conversion_kill_switch():
     with pytest.raises(media.MediaError, match="convert_paused"):
         _convert("clip.webm", allow_transcode=False)
+
+
+def test_mixed_carousel_keeps_order_and_takes_the_uncropped_photo(monkeypatch):
+    import yt_dlp
+
+    from saveit import extract
+
+    def photo(i):  # shape of Instagram's logged-out reply: no sizes, crops first, original last
+        return {"id": f"P{i}", "formats": [], "thumbnails": [{"url": f"https://c.test/z{i}_s150x150.jpg", "width": None}, {"url": f"https://c.test/z{i}_s1080.jpg"}, {"url": f"https://c.test/a{i}_full.jpg"}]}
+    video = {"id": "V2", "thumbnails": [], "formats": [{"format_id": "1", "url": "https://c.test/v.mp4", "ext": "mp4", "vcodec": "avc1.4d", "acodec": "mp4a.40.2", "height": 1280, "width": 720}]}
+    post = {"_type": "playlist", "id": "X", "channel": "me", "entries": [photo(1), video, photo(3)]}
+    monkeypatch.setattr(yt_dlp.YoutubeDL, "extract_info", lambda self, *a, **k: post)
+    r = extract._yt_items({"platform": "instagram", "url": "https://www.instagram.com/p/X/", "proxy": "", "max_items": 30, "max_bytes": 10**9, "max_duration": 7200})
+    assert [(i["id"], i["kind"]) for i in r["items"]] == [("P1", "photo"), ("V2", "video"), ("P3", "photo")]
+    assert r["items"][0]["src"]["urls"] == ["https://c.test/a1_full.jpg"] and r["items"][1]["options"][1]["height"] == 1280

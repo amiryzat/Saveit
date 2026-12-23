@@ -29,7 +29,6 @@ jobs:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 45
     concurrency: {group: release, cancel-in-progress: false}
     steps:

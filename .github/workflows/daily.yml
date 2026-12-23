@@ -63,7 +63,6 @@ jobs:
     needs: [check, candidate]
     if: needs.candidate.outputs.moved == 'true'
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 45
     concurrency: {group: release, cancel-in-progress: false}
     permissions: {contents: write}
@@ -98,7 +97,7 @@ jobs:
     if: always() && needs.check.result == 'success' && needs.check.outputs.infra == 'false' && needs.check.outputs.broken != '[]' && needs.update.outputs.result != 'promoted' && vars.CLAUDE_REPAIR == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions: {contents: write, pull-requests: write, issues: write, id-token: write}
+    permissions: {contents: write, pull-requests: write, issues: write}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {ref: main}
@@ -110,6 +109,7 @@ jobs:
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }} # can't change workflow files, whatever the prompt says
           prompt: "Follow maint/repair.md exactly. The evidence is in report.json."
           claude_args: >-
             --max-turns 40

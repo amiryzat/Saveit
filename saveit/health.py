@@ -9,7 +9,7 @@ from . import config, links, media
 from .worker import Worker, new_id
 
 # Code -> what a probe result means for the capability.
-VERDICT = {"login_required": "requires_connection", "private": "requires_connection", "gone": "untested", "unavailable": "untested",
+VERDICT = {"login_required": "requires_connection", "connection_refused": "requires_connection", "private": "requires_connection", "gone": "untested", "unavailable": "untested",
            "network": "unknown", "timeout": "unknown", "rate_limited": "unknown", "blocked_address": "unknown", "bot_check": "temporarily_degraded"}
 
 

@@ -213,3 +213,19 @@ def test_thumbnails_are_checked_images(client, host, carousel):
     r = client.get(f"/api/items/{items(b)[0]['id']}/thumb")
     assert r.headers["content-type"] == "image/jpeg" and r.content[:3] == b"\xff\xd8\xff"
     assert "src" not in json.dumps(b) and host not in json.dumps(items(b))  # media addresses stay on the server
+
+
+def test_connected_account_is_a_last_resort(client, monkeypatch):
+    w, calls = client.app.state.w, []
+
+    async def inner(req, budget, timeout, on, cookies=None):
+        calls.append(bool(cookies))
+        raise media.MediaError("provider_changed" if cookies else "login_required")
+    monkeypatch.setattr(w, "_child", inner)
+    story = "https://www.instagram.com/stories/who/123/"
+    assert paste(client, story)["links"][0]["error"]["code"] == "login_required" and calls == [False]
+    (config.DATA / "cookies").mkdir()
+    (config.DATA / "cookies" / "instagram.txt").write_text("x")
+    calls.clear()
+    assert paste(client, story)["links"][0]["error"]["code"] == "connection_refused" and calls == [False, True]
+    assert not w.broken("instagram.story")

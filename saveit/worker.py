@@ -102,14 +102,26 @@ class Worker:
 
     # ---------- child process ----------
     async def child(self, req, budget, timeout, on=lambda m: None):
-        """Run one extractor operation. Returns its result or raises MediaError(code)."""
+        """Run one extractor operation. Returns its result or raises MediaError(code).
+        A connected account is used only after the source asks for one, so public links never touch it."""
+        cookies = config.DATA / "cookies" / f"{req['platform']}.txt"
+        try:
+            return await self._child(req, budget, timeout, on)
+        except media.MediaError as x:
+            if x.code != "login_required" or not cookies.exists():
+                raise
+        try:
+            return await self._child(req, budget, timeout, on, cookies)
+        except media.MediaError as x:
+            raise media.MediaError("connection_refused" if x.code in ("login_required", "provider_changed") else x.code) from None
+
+    async def _child(self, req, budget, timeout, on, cookies=None):
         proxy, job, token = self.egress.open(budget)
         tmp = Path(req.get("outdir") or config.FILES)
         env = {"PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}", "LANG": "C.UTF-8", "HOME": str(tmp), "TMPDIR": str(tmp),
                "PYTHONPATH": str(Path(__file__).resolve().parent.parent), "PYTHONDONTWRITEBYTECODE": "1", "TEST_ALLOW": config.TEST_ALLOW, "SECURE_COOKIES": str(int(config.SECURE_COOKIES)), "DENO_DIR": str(config.DATA / "deno"), "DENO_NO_UPDATE_CHECK": "1"}
-        cookies = config.DATA / "cookies" / f"{req['platform']}.txt"
         req = {**req, "proxy": proxy, "max_items": config.MAX_ITEMS, "max_bytes": config.MAX_FILE_BYTES, "max_duration": config.MAX_DURATION}
-        if cookies.exists():  # the child may rewrite its cookie file, so it gets a throwaway copy
+        if cookies:  # the child may rewrite its cookie file, so it gets a throwaway copy
             private = tmp / f".cookies-{token[:8]}"
             shutil.copy(cookies, private)
             private.chmod(0o600)

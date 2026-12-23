@@ -302,7 +302,8 @@ async function saveOne(its, btn) {
     draw(true);
   } catch (e) {
     btn.disabled = false;
-    if (e?.name === "NotAllowedError") { btn.textContent = "Tap to finish"; say("Ready. Tap again to open the share sheet."); } // iOS wants a fresh tap after a long fetch
+    if (e?.name === "NotAllowedError" && btn.dataset.again) { its.forEach((i) => held.delete(i.id)); draw(true); download(its.length > 1 ? "zip" : its[0].id); } // this browser won't open the sheet: give the file instead
+    else if (e?.name === "NotAllowedError") { btn.dataset.again = "1"; btn.textContent = "Tap to finish"; say("Ready. Tap again to open the share sheet."); } // iOS wants a fresh tap after a long fetch
     else if (e?.name === "AbortError") draw(true);
     else { draw(true); note(e?.title ? e : { title: "Couldn't fetch the file.", hint: "Try again, or save to Files." }); }
   }
@@ -340,8 +341,8 @@ function setup() {
     h("li", {}, "In Shortcuts, make a new shortcut called Saveit. In its details, turn on Show in Share Sheet and accept URLs and Text."),
     h("li", {}, "Add Get URLs from Input."), h("li", {}, "Add Combine Text, with New Lines."), h("li", {}, "Add URL Encode."),
     h("li", {}, "Add Text. Type this, then insert the encoded text straight after it: ", h("code", {}, url)), h("li", {}, "Add Open URLs.")),
-  h("p", { className: "soft small" }, "To save here: share a post, tap Saveit, then Show media. For an icon, open this page in Safari, tap Share, then Add to Home Screen.")];
-  const android = [h("p", {}, "In Chrome, open the menu and tap Install app. Saveit then appears when you share a link from another app.")];
+  h("p", { className: "soft small" }, "To save here: share a post, tap Saveit, then Show media. The shortcut opens your default browser, so sign in there. For an icon, tap your browser's Share button, then Add to Home Screen.")];
+  const android = [h("p", {}, "In Chrome, open the menu and tap Install app or Add to Home screen, then Install. Saveit then appears when you share a link from another app."), h("p", { className: "soft small" }, "In Brave, do the same. If Saveit doesn't show up when you share, install it from Chrome, or copy the link and paste it here.")];
   return h("section", {}, h("h2", {}, IOS ? "Set up your iPhone" : "Set up your phone"), ...(IOS ? iphone : [h("p", {}, h("b", {}, "Android")), ...android, h("p", {}, h("b", {}, "iPhone")), ...iphone]));
 }
 
