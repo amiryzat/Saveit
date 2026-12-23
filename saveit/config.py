@@ -17,7 +17,7 @@ MB = 1024 * 1024
 PORT = _i("PORT", 8080)
 HOST = os.environ.get("HOST", "127.0.0.1")
 SECURE_COOKIES = os.environ.get("SECURE_COOKIES", "1") == "1"
-VERSION = os.environ.get("RELEASE", "dev")
+VERSION = os.environ.get("RELEASE") or os.environ.get("FLY_IMAGE_REF", "dev").rsplit(":", 1)[-1][:40]
 
 MAX_LINKS = _i("MAX_LINKS", 10)
 MAX_ITEMS = _i("MAX_ITEMS", 30)

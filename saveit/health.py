@@ -79,8 +79,8 @@ class Health:
                 await asyncio.wait_for(asyncio.gather(*(go(p) for p in todo)), 900)
             except TimeoutError:
                 pass
-            controls = [res.get(p["name"], ("timeout",))[0] for p in todo if p.get("control")]
-            infra = bool(controls) and all(c != "ok" for c in controls)  # we can't reach anything, so providers aren't to blame
+            # Blame the network only when nothing at all came through, the control included.
+            infra = any(p.get("control") for p in todo) and not any(c == "ok" for c, _ in res.values())
             now = time.time()
             for name, (code, detail) in res.items():
                 old = self.db.one("SELECT * FROM capabilities WHERE name=?", name)

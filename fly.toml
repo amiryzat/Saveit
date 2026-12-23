@@ -1,0 +1,33 @@
+# Production. `app` must be unique across Fly: change it here and in fly.staging.toml if the name is taken.
+app = "saveit-prod"
+primary_region = "sin"
+swap_size_mb = 512
+
+[env]
+  IDLE_EXIT_MIN = "15"   # the app stops itself when nothing is queued and no file is waiting; the next request wakes it
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"   # Fly can't see background jobs, so the app decides when it is idle
+  auto_start_machines = true
+  min_machines_running = 0
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "15s"
+
+[[restart]]
+  policy = "on-failure"
+  retries = 5
+
+[mounts]
+  source = "data"
+  destination = "/data"
+  initial_size = "5gb"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "1gb"

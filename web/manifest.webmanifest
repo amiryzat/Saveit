@@ -1,0 +1,10 @@
+{
+  "id": "/", "name": "Saveit", "short_name": "Saveit", "description": "Your private media saver", "start_url": "/", "scope": "/", "display": "standalone",
+  "background_color": "#e9eeec", "theme_color": "#e9eeec",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "share_target": {"action": "/share", "method": "POST", "enctype": "application/x-www-form-urlencoded", "params": {"title": "title", "text": "text", "url": "url"}}
+}

@@ -1,7 +1,7 @@
 {
   "about": "Samples the app downloads to prove each capability. Swap in posts you own whenever you can. 'expect' is item kinds in order (p photo, v video). A row without a url stays untested on purpose.",
   "probes": [
-    {"name": "Direct file", "route": "direct.file", "control": true, "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Example.jpg", "expect": "p"},
+    {"name": "Direct file", "route": "direct.file", "control": true, "url": "https://www.python.org/static/img/python-logo.png", "expect": "p"},
     {"name": "Instagram Reel", "route": "instagram.reel", "url": "https://www.instagram.com/reel/CDUMkliABpa/", "expect": "v", "audio": true, "id": "instagram:CDUMkliABpa"},
     {"name": "Instagram photo", "route": "instagram.post", "url": "https://www.instagram.com/p/Cf6sKYkucn9/", "expect": "p", "id": "instagram:Cf6sKYkucn9"},
     {"name": "Instagram video post", "route": "instagram.post", "url": "https://www.instagram.com/p/Bqxp0VSBgJg/", "expect": "v", "id": "instagram:Bqxp0VSBgJg"},

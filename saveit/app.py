@@ -25,8 +25,8 @@ COOKIE = "__Host-sid" if config.SECURE_COOKIES else "sid"
 SESSION_S = 60 * 86400
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; "
        "worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
-SHELL = {"": "index.html", "health": "index.html", "app.js": None, "style.css": None, "sw.js": None, "manifest.webmanifest": None,
-         "icon.svg": None, "icon-192.png": None, "icon-512.png": None, "icon-mask.png": None, "apple-touch-icon.png": None, "display.woff2": None}
+SHELL = {"index.html", "app.js", "style.css", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-mask.png",
+         "apple-touch-icon.png", "display.woff2"}
 
 
 def hash_pw(pw, salt=None):
@@ -157,10 +157,10 @@ async def logout(req: Request):
 
 @app.get("/api/me")
 async def whoami(u=Depends(me)):
-    used = app.state.db.used(u["id"])
+    used, r = app.state.db.used(u["id"]), app.state.h.report() if u["admin"] else {}
     return {"name": u["name"], "admin": bool(u["admin"]), "ttl": config.FILE_TTL, "max_links": config.MAX_LINKS, "max_items": config.MAX_ITEMS,
             "max_bytes": config.MAX_FILE_BYTES, "used": used, "daily_items": u["daily_items"],
-            "stale": bool(u["admin"]) and app.state.h.report()["stale"]}
+            "stale": bool(r.get("last_daily") and r["stale"])}
 
 
 # ---------- batches ----------
@@ -493,9 +493,10 @@ async def share(req: Request):
     return RedirectResponse("/#u=" + quote(body, safe=""), 303)
 
 
+@app.get("/")
 @app.get("/{name}")
-async def shell(name: str):
+async def shell(name: str = "index.html"):
     if name not in SHELL:
         raise HTTPException(404, {"code": "gone", "title": "Nothing here.", "hint": ""})
-    return FileResponse(config.WEB / (SHELL[name] or name), headers={"Cache-Control": "no-cache"},
+    return FileResponse(config.WEB / name, headers={"Cache-Control": "no-cache"},
                         media_type="application/manifest+json" if name.endswith("webmanifest") else None)

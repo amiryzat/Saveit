@@ -37,7 +37,7 @@ def test_healthy_then_missing_sample(client, health):
     assert not list(config.FILES.iterdir()) and health.report()["stale"] is False
 
 
-@pytest.mark.parametrize("bad,infra,status", [({"Video"}, False, "temporarily_degraded"), ({"Video", "Control"}, True, "download_verified")])
+@pytest.mark.parametrize("bad,infra,status", [({"Video"}, False, "temporarily_degraded"), ({"Video", "Control"}, True, "download_verified"), ({"Control"}, False, "download_verified")])
 def test_breakage_versus_outage(client, health, monkeypatch, bad, infra, status):
     run(client, health)
     real = health._probe

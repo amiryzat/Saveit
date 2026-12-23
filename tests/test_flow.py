@@ -190,6 +190,9 @@ def test_login_throttle_csrf_and_headers(client):
     c.headers["x-saveit"] = "1"
     codes = [c.post("/api/login", json={"password": "nope"}).status_code for _ in range(9)]
     assert codes == [401] * 8 + [429]
+    for name in ("", *a.SHELL):
+        assert c.get("/" + name).status_code == 200, name
+    assert c.get("/..%2fpyproject.toml").status_code == 404 and c.get("/nope").status_code == 404
     r = c.get("/")
     assert "default-src 'none'" in r.headers["content-security-policy"] and r.headers["referrer-policy"] == "no-referrer"
     assert c.post("/api/login", content=b"x" * 200_000, headers={"content-type": "application/json"}).status_code == 413

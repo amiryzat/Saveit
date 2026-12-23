@@ -1,0 +1,117 @@
+# 03:17 in Malaysia. Healthy days end after the first job and never start Claude.
+name: Daily
+on:
+  schedule: [{cron: "17 19 * * *"}]
+  workflow_dispatch:
+    inputs:
+      force_update: {description: "Skip the two-day wait for new extractor releases", type: boolean, default: false}
+permissions: {contents: read}
+concurrency: {group: daily, cancel-in-progress: false}
+jobs:
+  check:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: {contents: read, issues: write}
+    outputs: {broken: "${{ steps.c.outputs.broken }}", infra: "${{ steps.c.outputs.infra }}"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - id: c
+        run: python3 maint/release.py check
+        env: {SAVEIT_URL: "${{ vars.SAVEIT_URL }}", MAINT_TOKEN: "${{ secrets.MAINT_TOKEN }}"}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: report, path: report.json, retention-days: 14}
+      - name: One issue per incident, closed on recovery
+        if: always()
+        run: |
+          n=$(gh issue list --label maintenance --state open --json number --jq '.[0].number // empty')
+          if [ "$OUTCOME" != success ]; then body="The daily check could not finish. Run: $RUN"
+          elif [ "$INFRA" = true ]; then body="The app could not reach the internet, so providers were not judged. Run: $RUN"
+          elif [ "$BROKEN" != "[]" ]; then body="Failing now: $BROKEN. Run: $RUN"
+          else [ -n "$n" ] && gh issue close "$n" --comment "Recovered. Run: $RUN"; exit 0; fi
+          if [ -z "$n" ]; then
+            gh label create maintenance --force >/dev/null
+            gh issue create --title "Saveit needs attention" --label maintenance --body "$body"
+          elif [ "$(gh issue view "$n" --json body --jq .body | sed 's/ Run:.*//')" != "$(echo "$body" | sed 's/ Run:.*//')" ]; then
+            gh issue edit "$n" --body "$body"; gh issue comment "$n" --body "$body"
+          fi
+        env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", OUTCOME: "${{ steps.c.outcome }}", BROKEN: "${{ steps.c.outputs.broken }}", INFRA: "${{ steps.c.outputs.infra }}", RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}
+
+  # New code from PyPI is installed and tested here, in a job that holds no secrets and can't write.
+  candidate:
+    needs: check
+    if: needs.check.outputs.infra == 'false' && vars.AUTO_UPDATE != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: {contents: read}
+    outputs: {moved: "${{ steps.b.outputs.moved }}", summary: "${{ steps.b.outputs.summary }}"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false, ref: main}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {enable-cache: false}
+      - id: b
+        run: python3 maint/release.py bump ${{ (needs.check.outputs.broken != '[]' || inputs.force_update) && '--now' || '' }}
+      - if: steps.b.outputs.moved == 'true'
+        run: docker build --target test .
+      - if: steps.b.outputs.moved == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: candidate, path: "uv.lock\nmoved.json", retention-days: 3}
+
+  update:
+    needs: [check, candidate]
+    if: needs.candidate.outputs.moved == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+    concurrency: {group: release, cancel-in-progress: false}
+    permissions: {contents: write}
+    outputs: {result: "${{ steps.s.outputs.result }}"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: candidate}
+      - uses: superfly/flyctl-actions/setup-flyctl@fc53c09e1bc3be6f54706524e3b82c4f462f77be # 1.5
+      - id: s
+        run: python3 maint/release.py ship
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          MAINT_TOKEN: ${{ secrets.MAINT_TOKEN }}
+          SAVEIT_URL: ${{ vars.SAVEIT_URL }}
+          CANARY_URL: ${{ vars.CANARY_URL }}
+          MUST_FIX: ${{ needs.check.outputs.broken }}
+      - name: Record what happened, and keep the new versions only if they shipped
+        if: always()
+        run: |
+          [ "$RESULT" = promoted ] || git checkout -- uv.lock
+          git add uv.lock maint/state.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=saveit-maintenance -c user.email=maintenance@users.noreply.github.com commit -qm "maintenance: ${RESULT:-failed} $SUMMARY"
+          git push origin HEAD:main
+        env: {RESULT: "${{ steps.s.outputs.result }}", SUMMARY: "${{ needs.candidate.outputs.summary }}"}
+
+  # Only when something is reproducibly broken and an update did not fix it. No deployment secrets here.
+  repair:
+    needs: [check, candidate, update]
+    if: always() && needs.check.result == 'success' && needs.check.outputs.infra == 'false' && needs.check.outputs.broken != '[]' && needs.update.outputs.result != 'promoted' && vars.CLAUDE_REPAIR == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: {contents: write, pull-requests: write, issues: write, id-token: write}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: report}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {enable-cache: false}
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg && uv sync --locked
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: "Follow maint/repair.md exactly. The evidence is in report.json."
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Grep,Glob,Edit(saveit/**),Edit(tests/**),Write(tests/**),Bash(uv run pytest:*),Bash(git checkout -b repair/:*),Bash(git add saveit tests:*),Bash(git commit:*),Bash(git push origin repair/:*),Bash(gh pr create --draft:*),Bash(gh pr list:*),Bash(gh issue list:*),Bash(gh issue comment:*)"
+            --disallowedTools "Edit(.github/**),Edit(maint/**),Edit(saveit/app.py),Edit(saveit/egress.py),Edit(saveit/config.py),WebFetch,WebSearch"
