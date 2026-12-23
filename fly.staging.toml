@@ -1,5 +1,5 @@
 # Canary. No volume and no real users: it only proves a release with live checks, then sleeps.
-app = "saveit-canary"
+app = "saveit-71042c-canary"
 primary_region = "sin"
 swap_size_mb = 512
 

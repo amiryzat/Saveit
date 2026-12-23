@@ -1,5 +1,5 @@
 # Production. `app` must be unique across Fly: change it here and in fly.staging.toml if the name is taken.
-app = "saveit-prod"
+app = "saveit-71042c"
 primary_region = "sin"
 swap_size_mb = 512
 
