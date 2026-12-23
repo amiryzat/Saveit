@@ -1,0 +1,21 @@
+[project]
+name = "saveit"
+version = "1.0.0"
+description = "Private media saver for your phone"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "requests",
+    "yt-dlp[default,curl-cffi,deno]",
+    "gallery-dl",
+]
+
+[dependency-groups]
+dev = ["pytest", "pytest-xdist", "httpx", "playwright"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

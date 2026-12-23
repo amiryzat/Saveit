@@ -1,0 +1,57 @@
+"""Every knob in one place. Override any of them with an environment variable of the same name."""
+import os
+import secrets
+from pathlib import Path
+
+
+def _i(name, default):
+    return int(os.environ.get(name, default))
+
+
+DATA = Path(os.environ.get("DATA_DIR", "data")).resolve()
+FILES = DATA / "files"
+WEB = Path(__file__).resolve().parent.parent / "web"
+PROBES = Path(os.environ.get("PROBES_FILE", Path(__file__).resolve().parent.parent / "maint" / "probes.json"))
+MB = 1024 * 1024
+
+PORT = _i("PORT", 8080)
+HOST = os.environ.get("HOST", "127.0.0.1")
+SECURE_COOKIES = os.environ.get("SECURE_COOKIES", "1") == "1"
+VERSION = os.environ.get("RELEASE", "dev")
+
+MAX_LINKS = _i("MAX_LINKS", 10)
+MAX_ITEMS = _i("MAX_ITEMS", 30)
+MAX_FILE_BYTES = _i("MAX_FILE_MB", 1024) * MB
+MAX_STORE_BYTES = _i("MAX_STORE_MB", 3500) * MB
+MAX_DURATION = _i("MAX_DURATION_S", 2 * 3600)
+MAX_PIXELS = _i("MAX_PIXELS", 8192 * 8192)
+DAILY_ITEMS = _i("DAILY_ITEMS", 200)
+DAILY_BYTES = _i("DAILY_MB", 10240) * MB
+ACTIVE_RESOLVES = _i("ACTIVE_RESOLVES", 2)
+ACTIVE_TRANSFERS = _i("ACTIVE_TRANSFERS", 2)
+FILE_TTL = _i("FILE_TTL_S", 3600)
+HISTORY_TTL = _i("HISTORY_TTL_S", 24 * 3600)
+LINK_TTL = _i("LINK_TTL_S", 600)
+RESOLVE_TIMEOUT = _i("RESOLVE_TIMEOUT_S", 90)
+TRANSFER_TIMEOUT = _i("TRANSFER_TIMEOUT_S", 1800)
+CONVERT_TIMEOUT = _i("CONVERT_TIMEOUT_S", 3600)
+IDLE_EXIT_MIN = _i("IDLE_EXIT_MIN", 0)  # 0 = never; Fly restarts the machine on the next request
+STALE_AFTER = _i("STALE_AFTER_S", 30 * 3600)
+
+OWNER_PASSWORD = os.environ.get("OWNER_PASSWORD", "")
+MAINT_TOKEN = os.environ.get("MAINT_TOKEN", "")
+# Fixture host:port allowed through the egress guard. Tests only; refused when cookies are secure (production).
+TEST_ALLOW = "" if SECURE_COOKIES else os.environ.get("TEST_ALLOW", "")
+
+
+def secret() -> bytes:
+    """Signing key: from the environment, or generated once and kept on the private volume."""
+    if v := os.environ.get("SAVEIT_SECRET"):
+        return v.encode()
+    f = DATA / "secret"
+    if not f.exists():
+        DATA.mkdir(parents=True, exist_ok=True)
+        fd = os.open(f, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.write(fd, secrets.token_hex(32).encode())
+        os.close(fd)
+    return f.read_bytes()

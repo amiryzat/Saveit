@@ -1,0 +1,25 @@
+{
+  "about": "Samples the app downloads to prove each capability. Swap in posts you own whenever you can. 'expect' is item kinds in order (p photo, v video). A row without a url stays untested on purpose.",
+  "probes": [
+    {"name": "Direct file", "route": "direct.file", "control": true, "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Example.jpg", "expect": "p"},
+    {"name": "Instagram Reel", "route": "instagram.reel", "url": "https://www.instagram.com/reel/CDUMkliABpa/", "expect": "v", "audio": true, "id": "instagram:CDUMkliABpa"},
+    {"name": "Instagram photo", "route": "instagram.post", "url": "https://www.instagram.com/p/Cf6sKYkucn9/", "expect": "p", "id": "instagram:Cf6sKYkucn9"},
+    {"name": "Instagram video post", "route": "instagram.post", "url": "https://www.instagram.com/p/Bqxp0VSBgJg/", "expect": "v", "id": "instagram:Bqxp0VSBgJg"},
+    {"name": "Instagram carousel", "route": "instagram.post", "url": "https://www.instagram.com/p/DOwkHBACda0/", "expect": "pp", "id": "instagram:DOwkHBACda0"},
+    {"name": "Instagram mixed carousel", "route": "instagram.post", "note": "Needs a post with photos and videos together."},
+    {"name": "Instagram share link", "route": "instagram.short", "url": "https://www.instagram.com/share/p/BACiUUUYQV", "expect": "p", "id": "instagram:C6q-XdvsU5v"},
+    {"name": "Instagram Story", "route": "instagram.story", "status": "requires_connection", "note": "Instagram only shows Stories to signed-in accounts."},
+    {"name": "TikTok video", "route": "tiktok.video", "url": "https://www.tiktok.com/@hankgreen1/video/7047596209028074758", "expect": "v", "audio": true, "id": "tiktok:7047596209028074758"},
+    {"name": "TikTok photo slideshow", "route": "tiktok.photo", "url": "https://www.tiktok.com/@hullcity/photo/7553302113757990166", "expect": "pp", "id": "tiktok:7553302113757990166"},
+    {"name": "TikTok short link", "route": "tiktok.short", "note": "Needs a fresh vm.tiktok.com link."},
+    {"name": "TikTok Story", "route": "tiktok.video", "note": "Stories last 24 hours, so this needs a fresh sample."},
+    {"name": "YouTube video", "route": "youtube.video", "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "expect": "v", "audio": true, "id": "youtube:aqz-KE-bpKQ"},
+    {"name": "YouTube Shorts", "route": "youtube.shorts", "url": "https://www.youtube.com/shorts/BGQWPY4IigY", "expect": "v", "audio": true, "id": "youtube:BGQWPY4IigY"},
+    {"name": "X video", "route": "x.post", "url": "https://x.com/captainamerica/status/719944021058060289", "expect": "v", "audio": true, "id": "x:719944021058060289"},
+    {"name": "X photo", "route": "x.post", "url": "https://x.com/supernaturepics/status/604341487988576256", "expect": "p", "id": "x:604341487988576256"},
+    {"name": "X post with several items", "route": "x.post", "note": "Needs a post with two or more photos or videos."},
+    {"name": "Reddit", "route": "reddit.post", "status": "requires_connection", "url": "https://www.reddit.com/r/videos/comments/6rrwyj/"},
+    {"name": "Vimeo", "route": "vimeo.video", "status": "requires_connection", "url": "https://vimeo.com/76979871"},
+    {"name": "HLS video", "route": "stream.vod", "note": "Works with any public .m3u8 or .mpd link. No small permanent sample yet."}
+  ]
+}
