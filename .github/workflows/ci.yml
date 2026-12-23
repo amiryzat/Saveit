@@ -19,10 +19,11 @@ jobs:
             grep -aE ' (FAILED|ERROR|E  ) ' build.log | cut -c1-300 | sort -u | head -9 | sed 's/^/::error::/'; exit 1; }
       - name: Smoke test the container that ships
         run: |
+          trap 'echo "::error::smoke test stopped at line $LINENO"; docker logs smoke 2>&1 | tail -5 | cut -c1-300 | sed "s/^/::error::/"' ERR
           docker build --target app -t saveit:app .
-          docker run -d --name s -p 8080:8080 -e SECURE_COOKIES=0 -e OWNER_PASSWORD=ci-only saveit:app
+          docker run -d --name smoke -p 8080:8080 -e SECURE_COOKIES=0 -e OWNER_PASSWORD=ci-only saveit:app
           for i in $(seq 1 30); do curl -fs localhost:8080/healthz && break; sleep 1; done
-          docker exec s grep -q '^Uid:.10001' /proc/1/status
+          docker exec smoke grep -q '^Uid:.10001' /proc/1/status
           curl -fs -c j -H 'x-saveit: 1' -H 'content-type: application/json' -d '{"password":"ci-only"}' localhost:8080/api/login
           curl -fs -b j localhost:8080/api/me
           curl -fs localhost:8080/api/me | grep -q '"guest":true'
