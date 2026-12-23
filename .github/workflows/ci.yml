@@ -13,7 +13,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - name: Test inside the production image
-        run: docker build --target test -t saveit:test .
+        run: |
+          set -o pipefail
+          docker build --progress plain --target test -t saveit:test . 2>&1 | tee build.log || {
+            grep -aE ' (FAILED|ERROR|E  ) ' build.log | cut -c1-300 | sort -u | head -9 | sed 's/^/::error::/'; exit 1; }
       - name: Smoke test the container that ships
         run: |
           docker build --target app -t saveit:app .
