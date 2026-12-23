@@ -46,8 +46,31 @@ class _Log:
     error = warning
 
 
+def _flag_mutes():
+    """Instagram mutes licensed music by country and says so, but yt-dlp drops the reason. Keep it, so we can tell the person."""
+    from yt_dlp.extractor.instagram import InstagramIE as I
+    real = getattr(I, "_extract_product_media", None)
+    if not real or getattr(real, "saveit", False):
+        return
+
+    def muted(o):
+        if isinstance(o, dict):
+            return o.get("should_mute_audio") is True or any(muted(v) for v in o.values())
+        return isinstance(o, list) and any(muted(v) for v in o)
+
+    def keep(self, media):
+        out = real(self, media)
+        if isinstance(media, dict) and media.get("has_audio") is False and muted(media):
+            out["saveit_muted"] = True
+        return out
+    keep.saveit = True
+    I._extract_product_media = keep
+
+
 def ydl(req, **extra):
     import yt_dlp
+    if req["platform"] == "instagram":
+        _flag_mutes()
     opts = {
         "quiet": True, "logger": _Log(), "noprogress": True, "color": "never",
         "proxy": req["proxy"], "socket_timeout": 20, "retries": 3, "fragment_retries": 3, "extractor_retries": 1,
@@ -158,6 +181,7 @@ def _yt_items(req):
                     continue
                 items.append({"id": str(e["id"]), "kind": "video", "thumb": e.get("thumbnail") or (thumbs[-1] if thumbs else None),
                               "width": opts[0]["width"], "height": opts[0]["height"], "duration": dur, "options": opts,
+                              **({"muted": True} if e.get("saveit_muted") else {}),
                               "src": {"via": "yt", "info": {k: v for k, v in e.items() if k not in _DROP and not k.startswith("_")}}})
         except DownloadError as x:
             raise Fail(errors.from_text(str(x))) from None

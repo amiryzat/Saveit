@@ -174,3 +174,18 @@ def test_mixed_carousel_keeps_order_and_takes_the_uncropped_photo(monkeypatch):
     r = extract._yt_items({"platform": "instagram", "url": "https://www.instagram.com/p/X/", "proxy": "", "max_items": 30, "max_bytes": 10**9, "max_duration": 7200})
     assert [(i["id"], i["kind"]) for i in r["items"]] == [("P1", "photo"), ("V2", "video"), ("P3", "photo")]
     assert r["items"][0]["src"]["urls"] == ["https://c.test/a1_full.jpg"] and r["items"][1]["options"][1]["height"] == 1280
+
+
+def test_a_rights_mute_is_reported_but_a_silent_video_is_not(monkeypatch):
+    from yt_dlp.extractor.instagram import InstagramIE
+
+    from saveit import extract
+    monkeypatch.setattr(InstagramIE, "_extract_product_media", InstagramIE._extract_product_media)  # restore afterwards
+    extract._flag_mutes()
+    extract._flag_mutes()  # wrapping twice must be harmless
+    ie = InstagramIE()
+    v = {"code": "A", "pk": "1", "video_versions": [{"url": "https://c.test/v.mp4"}], "video_duration": 3}
+    song = {"clips_metadata": {"music_info": {"music_consumption_info": {"should_mute_audio": True}}}}
+    assert ie._extract_product_media({**v, "has_audio": False, **song}).get("saveit_muted") is True
+    assert "saveit_muted" not in ie._extract_product_media({**v, "has_audio": False})
+    assert "saveit_muted" not in ie._extract_product_media({**v, "has_audio": True, **song})

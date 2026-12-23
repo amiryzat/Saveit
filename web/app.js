@@ -188,6 +188,7 @@ function strip(l) {
   }
   const n = l.items.length;
   return h("article", { className: "sheet" }, h("header", {}, h("h2", {}, l.platform === "import" ? l.title : l.by || where), h("span", { className: "soft small" }, n > 1 ? `${where}, ${n} items` : l.by ? where : "")),
+    l.items.some((i) => i.muted) && h("p", { className: "small" }, "This saves without sound. Instagram muted the music in the country our server is in."),
     h("div", { className: "frames" + (n === 1 ? " one" : "") }, l.items.map((i) => frame(l, i))));
 }
 

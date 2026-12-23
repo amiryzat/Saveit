@@ -48,9 +48,9 @@ class Health:
                                       "quality": o["q"], "convert": o["convert"], "height": o.get("height")}, 300 * config.MB, 180)
             from pathlib import Path
             info = await media.inspect(Path(got["path"]), it["kind"])
-            if "audio" in p and it["kind"] == "video" and bool(info["acodec"]) != p["audio"]:
+            if "audio" in p and it["kind"] == "video" and bool(info["acodec"]) != p["audio"] and not it.get("muted"):  # a rights mute is not a fault
                 raise media.MediaError("invalid_media")
-            return "ok", f"{len(r['items'])} item{'s' * (len(r['items']) > 1)}, checked {info['width']}×{info['height']} {info.get('vcodec') or info.get('format')}"
+            return "ok", f"{len(r['items'])} item{'s' * (len(r['items']) > 1)}, checked {info['width']}×{info['height']} {info.get('vcodec') or info.get('format')}{', music muted by the source' if it.get('muted') else ''}"
         except media.MediaError as x:
             return x.code, None
         finally:
