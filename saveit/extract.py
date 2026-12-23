@@ -86,7 +86,7 @@ def ydl(req, **extra):
 
 def compat_format(height=None):
     h = f"[height<={height}]" if height else ""
-    return f"bv*[vcodec~='{H264}']{h}+ba[acodec~='{AAC}']/b[vcodec~='{H264}']{h}/bv*[vcodec~='{H264}']{h}"
+    return f"bv*[vcodec~='{H264}']{h}+ba[acodec~='{AAC}']/b[vcodec~='{H264}']{h}/bv*[vcodec~='{H264}']{h}+ba/bv*[vcodec~='{H264}']{h}"
 
 
 def _pick(y, fmt, formats):

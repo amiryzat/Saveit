@@ -1,6 +1,6 @@
 # Progress
 
-**State on 24 December 2026:** the app is complete and tested locally. It is not online yet.
+**State on 24 December 2026:** live at https://saveit-71042c.fly.dev, open to everyone. Daily checks and automatic updates are not on yet.
 
 ## Done
 - Link recognition, extraction, egress guard, conversion, queue, expiry, open access with limits, owner controls, invitations
@@ -10,7 +10,7 @@
 - `setup.sh`, which does the whole first deployment
 
 ## Next, in order
-1. Owner: approve the Fly login, then `./setup.sh`. `gh auth login` and `./setup.sh` again turns on the daily checks
+1. Owner: `gh auth login`, then `./setup.sh` again. That turns on the daily checks
 2. Read the first Daily run. Write the server's real results into TESTING.md
 3. Owner: try it on a real iPhone and Android phone in Chrome and Brave
 4. Confirm the first scheduled run happened (03:17 Malaysia time)

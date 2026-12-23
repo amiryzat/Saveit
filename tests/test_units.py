@@ -126,6 +126,7 @@ def test_no_silent_quality_change():
     only_vp9 = video_options(y, [f[1], f[4]], 10)
     assert [(x["q"], x["convert"]) for x in only_vp9] == [("best", "no"), ("compat", "yes")]
     assert video_options(y, [f[3]], 10)[0]["audio"] is False
+    assert all(x["audio"] for x in video_options(y, [f[1], f[2], f[3]], 10))  # only Opus sound on offer: keep it, never drop it
 
 
 def _convert(name, **kw):

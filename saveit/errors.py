@@ -30,6 +30,7 @@ MESSAGES = {
     "unsupported": ("There's no photo or video here that this app can save.", "Try a direct link to the file."),
     "blocked_address": ("That address isn't allowed.", ""),
     "quality_changed": ("The quality you chose is no longer offered.", "Check the options and save again."),
+    "sound_lost": ("This video arrived without its sound.", "Try again. Nothing was saved, so you won't get a silent copy by mistake."),
     "item_changed": ("The post changed since you opened it.", "Paste the link again."),
     "invalid_media": ("What came back wasn't a playable photo or video.", "Retry once. If it repeats, the source may be broken."),
     "convert_failed": ("The conversion failed.", "Choose Best available instead."),
@@ -42,7 +43,7 @@ MESSAGES = {
 
 # Only these say "our extractor may be broken". Everything else is about the link, the account or the network.
 PROVIDER_FAULT = {"provider_changed", "invalid_media"}
-RETRYABLE = {"network", "timeout"}
+RETRYABLE = {"network", "timeout", "sound_lost"}
 
 _RULES = [
     ("blocked_address", r"egress-blocked"),

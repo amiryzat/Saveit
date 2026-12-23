@@ -1,6 +1,8 @@
 # Testing evidence
 
-Last updated 24 December 2026. "Live" means real links from the owner's Mac on a home connection. **Nothing has run from the production server yet.** Cloud addresses are blocked more often, so expect some rows to change. The Status page shows the truth for wherever the app runs.
+Last updated 24 December 2026. "Live" means real links. Every row marked download verified passed both from the owner's Mac and from the production server in Singapore, except HLS, which ran from the Mac only.
+
+**Sound from the production server:** present on Instagram, TikTok, YouTube and X samples. Three Instagram samples with licensed music come without sound because Instagram mutes that music for the server's country. Two of them have sound from Malaysia. The app says so on the item.
 
 ## Capabilities
 | Feature | Accepted links | How | Status | Evidence or gap |
@@ -23,7 +25,7 @@ Last updated 24 December 2026. "Live" means real links from the owner's Mac on a
 | HLS video | `.m3u8`, `.mpd` | yt-dlp | verified by hand | 8.5-minute public test stream. Too large for the daily check |
 | Reddit, Vimeo | post and video links | yt-dlp | requires connection | Both asked for a login |
 
-## Automated: 154 tests, about 50 seconds
+## Automated: 156 tests, about 50 seconds
 `uv run pytest -q -n 4`. Real server, child processes and ffmpeg, against a local fixture host.
 
 | Brief | Covered by |
@@ -53,7 +55,7 @@ Journeys: use without signing in, owner sign-in, share then sign in when closed,
 `uv run python maint/rehearse.py`, real processes and live links: a good update was promoted, a broken Instagram adapter was stopped at the canary, the same break past the canary was rolled back in production, and production recovered.
 
 ## Not run
-`setup.sh` past its checks, the Daily workflow, the deploy job, and anything on Fly. All need the owner's logins.
+The GitHub part of `setup.sh`, the Daily workflow, the deploy job. They need the owner's GitHub login.
 
 ## Production image
 Built by CI on GitHub on 24 December 2026. The suite passed inside it (browser tests skip there), and the container started, ran as the unprivileged user, let a guest in and kept the owner controls closed.

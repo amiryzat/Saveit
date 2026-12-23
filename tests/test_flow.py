@@ -237,3 +237,16 @@ def test_connected_account_is_a_last_resort(client, monkeypatch):
     calls.clear()
     assert paste(client, story)["links"][0]["error"]["code"] == "connection_refused" and calls == [False, True]
     assert not w.broken("instagram.story")
+
+
+def test_a_video_with_sound_is_never_saved_silent(client, host):
+    b = paste(client, f"{host}/silent.mp4 {host}/sound.mp4")
+    db = client.app.state.db
+    for i in items(b):  # the source says both have sound
+        meta = json.loads(db.one("SELECT meta FROM items WHERE id=?", i["id"])["meta"])
+        for o in meta["options"]:
+            o["audio"] = True
+        db.set("items", i["id"], meta=json.dumps(meta))
+    silent, sound = items(save(client, b))
+    assert silent["status"] == "failed" and silent["error"]["code"] == "sound_lost"
+    assert sound["status"] == "ready" and sound["info"]["acodec"] == "aac"

@@ -130,4 +130,6 @@ async def compatible(src: Path, dst: Path, info: dict, progress, track, allow_tr
     out = await inspect(dst, "video")
     if info["duration"] and abs(out["duration"] - info["duration"]) > max(1, info["duration"] * 0.02):
         raise MediaError("convert_failed")  # truncated output, for example at the size cap
+    if info["acodec"] and not out["acodec"]:
+        raise MediaError("sound_lost")
     return "repackaged" if copy_v else "converted"

@@ -19,6 +19,7 @@ Media saver for phones, open to anyone without an account. One Python process (F
 - Never open a network connection outside the egress proxy, and never give ffmpeg a URL.
 - Every failure is a code in `errors.py` with words a person can act on. `PROVIDER_FAULT` codes trip the breaker and start repairs, so nothing about one person's link, account or network belongs there.
 - Instagram photos: use the last entry of the *unprocessed* thumbnail list. yt-dlp's own sorting picks a crop.
+- A video whose source has sound must never be saved silent (`sound_lost`). Instagram mutes licensed music by country: report it (`muted`), never work around it.
 - Preview options come from yt-dlp's selector (`_pick`), so what is shown is what is saved. Never lower quality silently.
 - Database changes are additive only, because a rollback runs old code on the new file.
 - Media addresses, cookies and links people save never appear in logs, reports, issues or prompts.

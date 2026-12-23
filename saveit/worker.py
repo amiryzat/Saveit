@@ -150,7 +150,7 @@ class Worker:
             self.egress.close(token)
             if req.get("cookies"):
                 Path(req["cookies"]).unlink(missing_ok=True)
-        if "ok" in result:
+        if "ok" in result and job.verdict != "too_large":  # a cut-off transfer can look finished when the source hid its size
             return result["ok"]
         raise media.MediaError(job.verdict or result.get("error") or "internal")
 
@@ -261,6 +261,8 @@ class Worker:
                 raise media.MediaError("internal")
         self.db.set("items", it["id"], stage="checking")
         info = await media.inspect(path, it["kind"])
+        if opt.get("audio") and not info.get("acodec"):
+            raise media.MediaError("sound_lost")  # never hand over a silent copy of a video that has sound
         how = "original"
         if it["kind"] == "photo":
             ext = info["format"]
