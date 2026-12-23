@@ -1,6 +1,6 @@
 // Keeps only the app shell for offline opening. Anything private (/api, /f) goes straight to the network, uncached.
 const SHELL = ["/", "/app.js", "/style.css", "/icon.svg", "/display.woff2", "/manifest.webmanifest"];
-const CACHE = "shell-5";
+const CACHE = "shell-6";
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {

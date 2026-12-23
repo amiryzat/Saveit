@@ -13,7 +13,7 @@ import unicodedata
 from pathlib import Path
 
 from . import config, errors, media
-from .db import DB
+from .db import AWAKE, DB
 from .egress import Egress
 
 ACTIVE = ("queued", "downloading", "converting")
@@ -295,6 +295,8 @@ class Worker:
 
     def sweep(self):
         now = time.time()
+        awake, self.metered = now - getattr(self, "metered", now - 30), now  # 30 s stands for the boot nobody measured
+        self.db.use(AWAKE, items=round(max(0, min(awake, 120))))
         for r in self.db.all("SELECT id FROM items WHERE status IN ('ready','available','failed','cancelled') AND expires<=?", now):
             self.drop_item(r["id"], "expired")
         for b in self.db.all("SELECT id FROM batches WHERE created<? AND NOT EXISTS(SELECT 1 FROM items WHERE batch_id=batches.id AND status IN "
@@ -302,7 +304,7 @@ class Worker:
             self.delete_batch(b["id"])
         self.db.run("DELETE FROM sessions WHERE expires<?", now)
         self.db.run("DELETE FROM users WHERE net IS NOT NULL AND id NOT IN (SELECT user_id FROM sessions) AND id NOT IN (SELECT user_id FROM batches)")
-        self.db.run("DELETE FROM usage WHERE day<?", time.strftime("%Y-%m-%d", time.gmtime(now - 7 * 86400)))
+        self.db.run("DELETE FROM usage WHERE day<? AND (user_id>0 OR day<?)", *(time.strftime("%Y-%m-%d", time.gmtime(now - n * 86400)) for n in (7, 40)))
         self.db.run("DELETE FROM outcomes WHERE ts<?", now - 7 * 86400)
 
     def delete_batch(self, id_):

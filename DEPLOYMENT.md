@@ -30,7 +30,7 @@ Database changes are additive, so older versions open the same data.
 | `CLAUDE_CODE_OAUTH_TOKEN` | GitHub secret | Optional repairs |
 | `SAVEIT_URL`, `CANARY_URL`, `DEPLOY_ENABLED`, `AUTO_UPDATE`, `CLAUDE_REPAIR` | GitHub variables | Addresses and switches |
 
-Limits, with defaults, are in `saveit/config.py`: 10 links and 30 items a batch, 1 GB a file, 3.5 GB stored, 200 items and 10 GB a day, two transfers and one conversion at a time, files kept one hour (`FILE_TTL_S`). Set any of them under `[env]` in `fly.toml`.
+Limits, with defaults, are in `saveit/config.py`: 10 links and 30 items a batch, 1 GB a file, 3.5 GB stored, 200 items and 10 GB a day, two transfers and one conversion at a time, files kept 30 minutes (`FILE_TTL_S`). Set any of them under `[env]` in `fly.toml`.
 
 ## Who can use it
 Anyone with the address. Limits for visitors, all settable under `[env]` in `fly.toml`:
@@ -41,7 +41,8 @@ Anyone with the address. Limits for visitors, all settable under `[env]` in `fly
 | `GUEST_FILE_MB` | 500 | one file |
 | `NET_ITEMS`, `NET_MB` | 200, 4000 | one network, per day |
 | `NET_BURST` | 15 | new batches from one network in ten minutes |
-| `DAILY_OUT_MB` | 10240 | everything all visitors download in a day |
+| `DAILY_OUT_MB` | 2048 | everything all visitors download in a day |
+| `FREE_BUDGET_USD` | 4 | the whole app, per month |
 
 `OPEN_ACCESS = "0"` closes it to invited people only.
 
@@ -62,18 +63,11 @@ flyctl ssh sftp shell -a APP
 ```
 Restart the app so the file gets the right owner, then delete the local copy. Never paste cookies into a chat, issue or commit. To disconnect, delete the file.
 
-## Cost
-Rates from [Fly's pricing page](https://fly.io/docs/about/pricing/), December 2026. Estimates, not quotes. The machine rate is worked out from the listed 2 GB price and the Singapore difference.
+## Cost: built to stay at $0
+[Fly's Free plan](https://fly.io/docs/about/free-trial/) (checked December 2026) covers $5 of usage a month once a card is on the account. Without a card there is a one-time $1 that expires after 7 days, and nothing can be charged. Past $5, Fly bills the whole month from the first cent, so the app must never get there.
 
-| Each month | Light | Busiest the limits allow |
-| --- | --- | --- |
-| Assumes | awake about 3 hours a day, 20 GB saved | always awake, visitors take 10 GB every day |
-| Machine, 2 shared CPUs, 1 GB | about $1.20 | about $9.40 |
-| Volume, 5 GB | $0.75 | $0.75 |
-| Data out from Singapore, $0.04 a GB | $0.80 | about $12 |
-| Canary and stopped storage | about $0.40 | about $0.40 |
-| **Total** | **about $3** | **about $23** |
+`FREE_BUDGET_USD = "4"` in `fly.toml` does that. Saveit adds up its own awake time, data sent and storage at slightly rounded-up rates. At $4 it stops taking links and serving files until the 1st, and goes back to sleep right after any visit. The Status page shows the running figure to the owner.
 
-The daily total does not count page loads, or files saved by the owner and invited people.
+What $4 buys each month, roughly: storage $1.20, then about 190 hours awake or 60 GB sent, or a mix.
 
-Fly's plan with a card on file includes $5 of usage a month, so light use may cost nothing. GitHub Actions is free for public repositories. Claude repairs use your existing plan and only on broken days. Fly has no hard spending cap, so set a billing alert there. `DAILY_OUT_MB` and the idle shutdown are the real brakes.
+This is the app's own estimate, not Fly's meter, and Fly has no hard cap. Set a $4 spend alert on Fly's Billing page as a second line of defence. GitHub Actions is free for public repositories.

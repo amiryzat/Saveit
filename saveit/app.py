@@ -218,6 +218,8 @@ def check_open(u, new=False):
     db = app.state.db
     if db.flag("pause_jobs"):
         fail("paused", 503)
+    if db.over_budget():
+        fail("month_quota", 429)
     used = db.used(u["id"])
     if used["items"] >= u["daily_items"] or used["bytes"] >= u["daily_bytes"]:
         fail("visitor_quota" if u["net"] else "quota", 429)
@@ -385,6 +387,8 @@ async def fetch(what: str, exp: int, sig: str):
     db = app.state.db
     head = {"Cache-Control": "private, no-store"}
     who = db.one(f"SELECT u.net FROM {'batches' if what.startswith('b_') else 'items'} t JOIN users u ON u.id=t.user_id WHERE t.id=?", what)
+    if db.over_budget():
+        fail("month_quota", 429)
     if who and who["net"] and db.used(OUT)["bytes"] >= config.DAILY_OUT_BYTES:
         fail("site_quota", 429)
     if what.startswith("b_"):

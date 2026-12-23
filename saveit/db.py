@@ -74,8 +74,18 @@ class DB:
     def used(self, user_id):
         return self.one("SELECT items, bytes FROM usage WHERE user_id=? AND day=?", user_id, today()) or {"items": 0, "bytes": 0}
 
+    def month_cost(self):
+        """Roughly what this month costs so far, in dollars."""
+        def total(who, col):
+            return self.one(f"SELECT coalesce(sum({col}),0) n FROM usage WHERE user_id=? AND day LIKE ?", who, today()[:7] + "%")["n"]
+        return config.COST_BASE + total(AWAKE, "items") / 3600 * config.COST_HOUR + total(OUT, "bytes") / 1e9 * config.COST_GB
 
-OUT = -1  # usage row that counts everything sent to visitors
+    def over_budget(self):
+        return bool(config.FREE_BUDGET_USD) and self.month_cost() >= config.FREE_BUDGET_USD
+
+
+OUT = -1    # usage row that counts everything sent to visitors
+AWAKE = -2  # usage row whose items are seconds the server was awake
 
 
 def today():

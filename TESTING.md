@@ -25,7 +25,7 @@ Last updated 24 December 2026. "Live" means real links. Every row marked downloa
 | HLS video | `.m3u8`, `.mpd` | yt-dlp | verified by hand | 8.5-minute public test stream. Too large for the daily check |
 | Reddit, Vimeo | post and video links | yt-dlp | requires connection | Both asked for a login |
 
-## Automated: 156 tests, about 50 seconds
+## Automated: 157 tests, about 50 seconds
 `uv run pytest -q -n 4`. Real server, child processes and ffmpeg, against a local fixture host.
 
 | Brief | Covered by |

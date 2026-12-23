@@ -45,6 +45,11 @@ LINK_TTL = _i("LINK_TTL_S", 600)
 RESOLVE_TIMEOUT = _i("RESOLVE_TIMEOUT_S", 90)
 TRANSFER_TIMEOUT = _i("TRANSFER_TIMEOUT_S", 1800)
 CONVERT_TIMEOUT = _i("CONVERT_TIMEOUT_S", 3600)
+# Keeps the month inside the host's free allowance: an estimate of the bill, and new work stops when it reaches the budget. 0 = off.
+FREE_BUDGET_USD = float(os.environ.get("FREE_BUDGET_USD", 0))
+COST_BASE = float(os.environ.get("COST_BASE_USD", 1.2))    # a month of volume and stopped-machine storage
+COST_HOUR = float(os.environ.get("COST_HOUR_USD", 0.0145))  # awake, shared-cpu-2x 1 GB in Singapore, rounded up
+COST_GB = float(os.environ.get("COST_GB_USD", 0.045))       # sent to visitors, rounded up
 IDLE_EXIT_MIN = _i("IDLE_EXIT_MIN", 0)  # 0 = never; Fly restarts the machine on the next request
 STALE_AFTER = _i("STALE_AFTER_S", 30 * 3600)
 

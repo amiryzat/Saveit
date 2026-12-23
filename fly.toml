@@ -5,8 +5,10 @@ swap_size_mb = 512
 
 [env]
   OPEN_ACCESS = "1"       # anyone can use it; "0" means invited people only
-  DAILY_OUT_MB = "10240"  # total visitors may download in a day, which caps the bill
-  IDLE_EXIT_MIN = "15"   # the app stops itself when nothing is queued and no file is waiting; the next request wakes it
+  FREE_BUDGET_USD = "4"   # pauses for the month before Fly's free $5 runs out; past $5 Fly bills the whole month
+  DAILY_OUT_MB = "2048"   # total visitors may download in a day, so one busy day can't use up the month
+  FILE_TTL_S = "1800"     # files wait 30 minutes; the server stays awake while they do
+  IDLE_EXIT_MIN = "3"   # the app stops itself when nothing is queued and no file is waiting; the next request wakes it
 
 [http_service]
   internal_port = 8080

@@ -19,8 +19,11 @@ async def serve():
     async def idle():
         from .app import app
         while config.IDLE_EXIT_MIN:
-            await asyncio.sleep(30)
+            await asyncio.sleep(15)
             w = getattr(app.state, "w", None)
+            if w and w.db.over_budget() and not w.tasks:  # say so to whoever knocked, then sleep at once: being awake costs money
+                server.should_exit = True
+                return
             if w and w.idle() and not app.state.h.lock.locked() and time.time() - w.touched > config.IDLE_EXIT_MIN * 60:
                 server.should_exit = True  # exit 0: the host stops the machine and wakes it on the next request
                 return

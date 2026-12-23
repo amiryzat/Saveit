@@ -26,6 +26,7 @@ MESSAGES = {
     "quota": ("Today's limit is used up.", "It resets at midnight UTC."),
     "visitor_quota": ("You've reached today's limit.", "It resets at midnight UTC. This keeps the app free for everyone."),
     "site_quota": ("Saveit has reached its limit for today.", "It resets at midnight UTC. Please come back then."),
+    "month_quota": ("Saveit has used up its free hosting for this month.", "It opens again on the 1st."),
     "slow_down": ("That's a lot of links at once.", "Wait a few minutes, then try again."),
     "unsupported": ("There's no photo or video here that this app can save.", "Try a direct link to the file."),
     "blocked_address": ("That address isn't allowed.", ""),

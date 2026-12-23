@@ -81,3 +81,24 @@ def test_old_visitors_are_forgotten(client, visit, host):
     for _ in range(2):
         client.app.state.w.sweep()
     assert db.one("SELECT count(*) n FROM users")["n"] == 1
+
+
+def test_the_month_stops_before_it_costs_money(client, visit, host, monkeypatch):
+    from saveit.db import AWAKE, today
+    db, g = client.app.state.db, visit()
+    b = save(g, paste(g, f"{host}/p1.jpg"))
+    url = g.post(f"/api/batches/{b['id']}/links").json()[items(b)[0]["id"]]
+    monkeypatch.setattr(config, "FREE_BUDGET_USD", 4.0)
+    before = db.month_cost()
+    assert config.COST_BASE < before < 1.3 and g.get(url).status_code == 200
+    db.use(AWAKE, items=100 * 3600)
+    db.use(OUT, nbytes=20 * 10**9)
+    assert db.month_cost() - before == pytest.approx(100 * config.COST_HOUR + 20 * config.COST_GB, abs=0.01) and not db.over_budget()
+    db.use(AWAKE, items=100 * 3600)
+    for c in (g, client):  # the owner too: the bill doesn't care who used it
+        assert c.post("/api/batches", json={"text": f"{host}/p1.jpg", "key": "abcdefgh"}).json()["code"] == "month_quota"
+    assert g.get(url).json()["code"] == "month_quota"
+    client.app.state.w.sweep()  # tidying must not forget this month
+    assert db.over_budget()
+    db.run("UPDATE usage SET day='2020-01-31' WHERE day=?", today())
+    assert not db.over_budget()  # a new month starts clean

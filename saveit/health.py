@@ -123,5 +123,6 @@ class Health:
             "ok_24h": self.db.one("SELECT count(*) n FROM outcomes WHERE code='ok' AND ts>?", time.time() - 86400)["n"],
             "open_circuits": [r["route"] for r in self.db.all("SELECT DISTINCT route FROM outcomes WHERE ts>?", time.time() - 1800) if self.w.broken(r["route"])],
             "history": self.db.all("SELECT kind, day, started, finished, summary FROM runs WHERE finished IS NOT NULL ORDER BY id DESC LIMIT 14"),
+            "cost": round(self.db.month_cost(), 2), "budget": config.FREE_BUDGET_USD,
             "paused": bool(self.db.flag("pause_jobs")), "convert_paused": bool(self.db.flag("pause_convert")),
         }

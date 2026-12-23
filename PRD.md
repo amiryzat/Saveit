@@ -12,7 +12,7 @@ The full brief is `Universal_Downloader_Claude_Master_Prompt.md`. This is the wo
 4. Jobs continue on the server. Coming back shows what finished. One bad link never affects the others, and retrying repeats nothing that worked.
 5. Save to Photos on iPhone, direct files on Android, an ordered ZIP for several, and a list of anything missing.
 6. Clear reasons and a next step for each failure.
-7. Private to each visitor: nobody sees another person's files, files gone after an hour, delete now. Limits per visitor, per network and for the whole site keep the cost bounded.
+7. Private to each visitor: nobody sees another person's files, files gone after 30 minutes, delete now. Limits per visitor, per network and for the whole site keep the cost bounded.
 8. Daily check, tested updates, automatic rollback, and Claude only when something is really broken.
 
 ## Won't

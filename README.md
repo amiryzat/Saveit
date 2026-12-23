@@ -5,7 +5,7 @@ A web app for your phone. Share or paste links from Instagram, TikTok, YouTube o
 - **Use it:** paste links, tap **Show media**, tap frames to drop them, tap **Get**. You can lock the phone while it works.
 - **On iPhone:** **Save all to Photos** opens the share sheet. Pick Save Image or Save Video there.
 - **On Android:** files download directly, one by one or as a ZIP.
-- Files are deleted an hour after they are ready.
+- Files are deleted 30 minutes after they are ready.
 
 Save only what is yours or what you have permission to keep.
 
