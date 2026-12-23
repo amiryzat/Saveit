@@ -53,4 +53,7 @@ Journeys: use without signing in, owner sign-in, share then sign in when closed,
 `uv run python maint/rehearse.py`, real processes and live links: a good update was promoted, a broken Instagram adapter was stopped at the canary, the same break past the canary was rolled back in production, and production recovered.
 
 ## Not run
-The Docker image (no Docker here; CI builds it and tests inside it), `setup.sh` past its checks, every GitHub workflow, and anything on Fly. All need the owner's logins.
+`setup.sh` past its checks, the Daily workflow, the deploy job, and anything on Fly. All need the owner's logins.
+
+## Production image
+Built by CI on GitHub on 24 December 2026. The suite passed inside it (browser tests skip there), and the container started, ran as the unprivileged user, let a guest in and kept the owner controls closed.
