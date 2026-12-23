@@ -7,7 +7,7 @@ flyctl auth login      # Fly asks for a card before it allows apps
 gh auth login
 ./setup.sh
 ```
-`setup.sh` picks a free app name, creates the production app and its canary, sets the secrets, deploys both, stores the deploy token in this GitHub repository, turns the daily schedule on and starts the first check. At the end it prints the address and your owner password.
+`setup.sh` picks a free app name, creates the production app and its canary, sets the secrets, deploys both, stores the deploy token in this GitHub repository, turns the daily schedule on and starts the first check. It prints the address and saves your owner password in `data/owner-password.txt`. With only the Fly login it still puts the app online, without the daily checks.
 
 ## After that
 Push to `main`. CI runs the suite inside the production image, then the canary, then production, with automatic rollback.
@@ -24,7 +24,7 @@ Database changes are additive, so older versions open the same data.
 ## Settings
 | Name | Where | What |
 | --- | --- | --- |
-| `OWNER_PASSWORD` | Fly secret | Your controls on the Status page. `setup.sh` makes one and shows it once. Visitors never need it |
+| `OWNER_PASSWORD` | Fly secret | Your controls on the Status page. `setup.sh` makes one and saves it in `data/owner-password.txt` on your computer. Visitors never need it |
 | `MAINT_TOKEN` | Fly secret on both apps, GitHub secret | Lets GitHub run checks |
 | `FLY_API_TOKEN` | GitHub secret | Deploys. Expires after a year |
 | `CLAUDE_CODE_OAUTH_TOKEN` | GitHub secret | Optional repairs |
