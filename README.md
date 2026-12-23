@@ -1,6 +1,6 @@
 # Saveit
 
-A private web app for your phone. Share or paste links from Instagram, TikTok, YouTube or X, pick the photos and videos you want, and save the real files. Only people you invite can use it.
+A web app for your phone. Share or paste links from Instagram, TikTok, YouTube or X, pick the photos and videos you want, and save the real files. Anyone with the address can use it, with no account. Each visitor sees only their own files.
 
 - **Use it:** paste links, tap **Show media**, tap frames to drop them, tap **Get**. You can lock the phone while it works.
 - **On iPhone:** **Save all to Photos** opens the share sheet. Pick Save Image or Save Video there.
@@ -15,7 +15,7 @@ Needs [uv](https://docs.astral.sh/uv/) and ffmpeg.
 
 ```sh
 cp .env.example .env
-uv run --env-file .env python -m saveit     # http://localhost:8080, sign in as "owner"
+uv run --env-file .env python -m saveit     # http://localhost:8080
 uv run pytest -q -n 4                       # all tests
 ```
 
@@ -42,7 +42,7 @@ Open Saveit in Chrome, Brave or Safari, tap the browser's Share button, then **A
 
 The Status page in the app shows these steps with your real address filled in. The part after `#` never reaches a server, and the app clears it at once.
 
-The shortcut opens your default browser. Safari, Chrome, Brave and the Home Screen app each keep their own sign-in, so sign in once in each one you use.
+The shortcut opens your default browser. Safari, Chrome, Brave and the Home Screen app each keep their own list of recent files.
 
 ## Android share sheet
 

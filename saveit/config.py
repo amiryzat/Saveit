@@ -27,6 +27,16 @@ MAX_DURATION = _i("MAX_DURATION_S", 2 * 3600)
 MAX_PIXELS = _i("MAX_PIXELS", 8192 * 8192)
 DAILY_ITEMS = _i("DAILY_ITEMS", 200)
 DAILY_BYTES = _i("DAILY_MB", 10240) * MB
+
+# Anyone can use the app without signing in. 0 goes back to invited people only.
+OPEN_ACCESS = os.environ.get("OPEN_ACCESS", "1") == "1"
+GUEST_FILE_BYTES = _i("GUEST_FILE_MB", 500) * MB
+GUEST_ITEMS = _i("GUEST_ITEMS", 40)            # per visitor, per day
+GUEST_BYTES = _i("GUEST_MB", 1500) * MB
+NET_ITEMS = _i("NET_ITEMS", 200)               # per network, per day: phone carriers put many people behind one address
+NET_BYTES = _i("NET_MB", 4000) * MB
+NET_BURST = _i("NET_BURST", 15)                # new batches per network in ten minutes
+DAILY_OUT_BYTES = _i("DAILY_OUT_MB", 10240) * MB  # everything visitors download in a day: this is what caps the bill
 ACTIVE_RESOLVES = _i("ACTIVE_RESOLVES", 2)
 ACTIVE_TRANSFERS = _i("ACTIVE_TRANSFERS", 2)
 FILE_TTL = _i("FILE_TTL_S", 3600)

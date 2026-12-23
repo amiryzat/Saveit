@@ -37,7 +37,10 @@ class DB:
         self.c.row_factory = sqlite3.Row
         for p in ("journal_mode=WAL", "synchronous=NORMAL", "foreign_keys=ON", "secure_delete=ON"):
             self.c.execute(f"PRAGMA {p}")
-        self.c.executescript(SCHEMA)  # additive changes only: older releases must still open this file after a rollback
+        self.c.executescript(SCHEMA)
+        if "net" not in {r["name"] for r in self.c.execute("PRAGMA table_info(users)")}:
+            self.c.execute("ALTER TABLE users ADD COLUMN net INTEGER")  # guests only: keyed hash of their network
+         # additive changes only: older releases must still open this file after a rollback
 
     def all(self, sql, *a):
         return [dict(r) for r in self.c.execute(sql, a)]
@@ -63,11 +66,16 @@ class DB:
         self.run("INSERT INTO settings VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", k, json.dumps(v))
 
     def use(self, user_id, items=0, nbytes=0):
-        self.run("INSERT INTO usage VALUES(?,?,?,?) ON CONFLICT DO UPDATE SET items=items+excluded.items, bytes=bytes+excluded.bytes",
-                 user_id, today(), items, nbytes)
+        net = (self.one("SELECT net FROM users WHERE id=?", user_id) or {}).get("net")
+        for who in (user_id, net) if net else (user_id,):
+            self.run("INSERT INTO usage VALUES(?,?,?,?) ON CONFLICT DO UPDATE SET items=items+excluded.items, bytes=bytes+excluded.bytes",
+                     who, today(), items, nbytes)
 
     def used(self, user_id):
         return self.one("SELECT items, bytes FROM usage WHERE user_id=? AND day=?", user_id, today()) or {"items": 0, "bytes": 0}
+
+
+OUT = -1  # usage row that counts everything sent to visitors
 
 
 def today():

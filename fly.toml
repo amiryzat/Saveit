@@ -4,6 +4,8 @@ primary_region = "sin"
 swap_size_mb = 512
 
 [env]
+  OPEN_ACCESS = "1"       # anyone can use it; "0" means invited people only
+  DAILY_OUT_MB = "10240"  # total visitors may download in a day, which caps the bill
   IDLE_EXIT_MIN = "15"   # the app stops itself when nothing is queued and no file is waiting; the next request wakes it
 
 [http_service]

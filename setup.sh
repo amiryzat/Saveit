@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # First deployment, start to finish. Run it once, after `flyctl auth login` and `gh auth login`.
-# It creates two Fly apps, the GitHub secrets, the switches and the daily schedule. Secrets are never printed.
+# It creates two Fly apps, the GitHub secrets, the switches and the daily schedule. Only your owner password is shown, once, at the end.
 set -euo pipefail
 cd "$(dirname "$0")"
 for c in flyctl gh git curl openssl; do command -v "$c" >/dev/null || { echo "Missing: $c   (brew install flyctl gh)"; exit 1; }; done
@@ -16,10 +16,7 @@ if [ "$app" = saveit-prod ]; then
   rm -f fly.toml.bak fly.staging.toml.bak
 fi
 org=${FLY_ORG:-personal}
-while :; do
-  read -rsp "Choose your Saveit password (12 or more characters): " pw; echo
-  [ ${#pw} -ge 12 ] && break; echo "Too short."
-done
+pw=$(openssl rand -hex 10)
 token=$(openssl rand -hex 32)
 for a in "$app" "$app-canary"; do
   flyctl status -a "$a" >/dev/null 2>&1 || flyctl apps create "$a" --org "$org"
@@ -42,7 +39,8 @@ git push -u origin main
 sleep 5
 gh workflow run Daily --repo "$repo"
 
-echo "Live at https://$app.fly.dev   Sign in as: owner"
+echo "Live at https://$app.fly.dev   Anyone can use it, no sign-in."
+echo "Your own controls: Status, Owner sign in. Name: owner   Password: $pw   (save it, it is not shown again)"
 echo "The first daily check is running: gh run list --workflow Daily"
 echo "Optional Claude repairs: claude setup-token, then"
 echo "  gh secret set CLAUDE_CODE_OAUTH_TOKEN && gh variable set CLAUDE_REPAIR --body true"

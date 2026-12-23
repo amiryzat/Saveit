@@ -71,7 +71,8 @@ class Worker:
                 n_links += 1
                 self._spawn(ln["id"], self._resolve(ln))
         n_items = sum(1 for t in busy if t.startswith("i_"))
-        for it in self.db.all("SELECT * FROM items WHERE status='queued' AND not_before<=? ORDER BY queued_at, idx LIMIT 50", time.time()):
+        for it in self.db.all("SELECT * FROM items WHERE status='queued' AND not_before<=? ORDER BY "
+                              "(SELECT count(*) FROM items b WHERE b.user_id=items.user_id AND b.status IN ('downloading','converting')), queued_at, idx LIMIT 50", time.time()):
             if n_items >= config.ACTIVE_TRANSFERS:
                 break
             if it["id"] not in self.tasks:
@@ -120,7 +121,7 @@ class Worker:
         tmp = Path(req.get("outdir") or config.FILES)
         env = {"PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}", "LANG": "C.UTF-8", "HOME": str(tmp), "TMPDIR": str(tmp),
                "PYTHONPATH": str(Path(__file__).resolve().parent.parent), "PYTHONDONTWRITEBYTECODE": "1", "TEST_ALLOW": config.TEST_ALLOW, "SECURE_COOKIES": str(int(config.SECURE_COOKIES)), "DENO_DIR": str(config.DATA / "deno"), "DENO_NO_UPDATE_CHECK": "1"}
-        req = {**req, "proxy": proxy, "max_items": config.MAX_ITEMS, "max_bytes": config.MAX_FILE_BYTES, "max_duration": config.MAX_DURATION}
+        req = {**req, "proxy": proxy, "max_items": config.MAX_ITEMS, "max_bytes": req.get("max_bytes") or config.MAX_FILE_BYTES, "max_duration": config.MAX_DURATION}
         if cookies:  # the child may rewrite its cookie file, so it gets a throwaway copy
             private = tmp / f".cookies-{token[:8]}"
             shutil.copy(cookies, private)
@@ -235,6 +236,8 @@ class Worker:
         if not opt:
             raise media.MediaError("quality_changed")
         self.db.set("items", it["id"], status="downloading", stage="downloading", error=None, attempts=it["attempts"] + 1)
+        guest = (self.db.one("SELECT net FROM users WHERE id=?", it["user_id"]) or {}).get("net")
+        cap = config.GUEST_FILE_BYTES if guest else config.MAX_FILE_BYTES
         if not self._room(opt.get("size") or 50 * config.MB):
             raise media.MediaError("storage_full")
         d.mkdir(parents=True, exist_ok=True)
@@ -252,7 +255,7 @@ class Worker:
         else:
             r = await self.child({"op": "download", "url": ln["url"], "platform": ln["platform"], "shape": ln["shape"], "key": ln["key"], "outdir": str(d),
                                   "item": {"id": src["id"], "kind": it["kind"], "src": src["src"]}, "quality": it["quality"], "convert": opt["convert"],
-                                  "height": opt.get("height"), "size": opt.get("size")}, 2 * config.MAX_FILE_BYTES, config.TRANSFER_TIMEOUT, on)
+                                  "height": opt.get("height"), "size": opt.get("size"), "max_bytes": cap}, 2 * cap, config.TRANSFER_TIMEOUT, on)
             path = Path(r["path"]).resolve()
             if d.resolve() not in path.parents:
                 raise media.MediaError("internal")
@@ -296,6 +299,8 @@ class Worker:
                              "('queued','downloading','converting','ready'))", now - config.HISTORY_TTL):
             self.delete_batch(b["id"])
         self.db.run("DELETE FROM sessions WHERE expires<?", now)
+        self.db.run("DELETE FROM users WHERE net IS NOT NULL AND id NOT IN (SELECT user_id FROM sessions) AND id NOT IN (SELECT user_id FROM batches)")
+        self.db.run("DELETE FROM usage WHERE day<?", time.strftime("%Y-%m-%d", time.gmtime(now - 7 * 86400)))
         self.db.run("DELETE FROM outcomes WHERE ts<?", now - 7 * 86400)
 
     def delete_batch(self, id_):

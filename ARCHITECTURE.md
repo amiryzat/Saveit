@@ -25,7 +25,8 @@ Links: queued, resolving, resolved, duplicate, failed. Items: available, queued,
 ## Security boundaries
 - **Egress:** the proxy resolves names, refuses any name with a non-public answer, connects to the address it checked, allows only ports 80 and 443, needs a per-job token and enforces a byte budget. This covers redirects, segments, thumbnails and subprocesses.
 - **Children:** no app secrets in their environment, file size, CPU and time limits, own process group so cancelling kills everything.
-- **People:** scrypt passwords, hashed session tokens, `__Host-` cookies, a custom header against cross-site requests, every row checked against its owner, strict content policy.
+- **Visitors:** opening the page creates nothing. The first paste creates an anonymous guest: a random cookie good for 7 days and a keyed hash of the network, never the address itself. Guests are limited per visitor, per network (an IPv6 /64 counts as one) and by a daily total for the whole site, and are deleted once their files are gone.
+- **Owner:** scrypt passwords, hashed session tokens, `__Host-` cookies, a custom header against cross-site requests, every row checked against its owner, strict content policy.
 - **Privacy:** no access log. Shared links travel in the URL fragment or a POST body. Telemetry keeps only route, code, time and a keyed hash used to count distinct links.
 
 **Known limit:** the proxy is enforced by configuration of the tools. A compromised extractor could open its own socket from inside the container. The container is unprivileged and holds little, but a kernel-level rule would be stronger (ROADMAP.md).

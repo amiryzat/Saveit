@@ -2,6 +2,7 @@
 import asyncio
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import secrets
@@ -15,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from pydantic import BaseModel, Field
 
 from . import config, errors, links
-from .db import DB
+from .db import DB, OUT, today
 from .egress import Egress
 from .extract import sniff
 from .health import Health
@@ -23,6 +24,7 @@ from .worker import Worker, new_id
 
 COOKIE = "__Host-sid" if config.SECURE_COOKIES else "sid"
 SESSION_S = 60 * 86400
+GUEST_S = 7 * 86400
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; "
        "worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 SHELL = {"index.html", "app.js", "style.css", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-mask.png",
@@ -56,7 +58,7 @@ async def lifespan(app):
     w = Worker(db, eg)
     w.recover()
     h = Health(w)
-    app.state.db, app.state.w, app.state.h, app.state.fails = db, w, h, {}
+    app.state.db, app.state.w, app.state.h, app.state.fails, app.state.burst = db, w, h, {}, {}
     jobs = [asyncio.create_task(w.loop()), asyncio.create_task(h.watch())]
     yield
     for t in [*jobs, *w.tasks.values(), *([h.task] if h.task else [])]:
@@ -82,6 +84,9 @@ async def guard(req: Request, call_next):
     if req.method == "POST" and req.url.path != "/api/import" and int(req.headers.get("content-length") or (1 << 30 if "transfer-encoding" in req.headers else 0)) > 100_000:
         return JSONResponse(errors.describe("too_large"), 413)
     r = await call_next(req)
+    if req.url.path.startswith("/f/") and r.status_code in (200, 206):
+        app.state.db.run("INSERT INTO usage VALUES(?,?,0,?) ON CONFLICT DO UPDATE SET bytes=bytes+excluded.bytes", OUT, today(),
+                         int(r.headers.get("content-length") or r.headers.get("x-size") or 0))
     r.headers.setdefault("Content-Security-Policy", CSP)
     r.headers.update({"Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex", "Cross-Origin-Resource-Policy": "same-origin",
                       "Permissions-Policy": "camera=(), microphone=(), geolocation=()"})
@@ -102,6 +107,35 @@ async def on_http(req, x):
 
 
 # ---------- access ----------
+def client_ip(req):
+    return req.headers.get("fly-client-ip") or (req.client.host if req.client else "")
+
+
+def network(req):
+    """A keyed number standing for the visitor's network, so limits work without storing addresses."""
+    try:
+        ip = ipaddress.ip_address(client_ip(req))
+        ip = ipaddress.ip_network((ip, 64), strict=False) if ip.version == 6 else ip
+    except ValueError:
+        ip = client_ip(req)
+    return int.from_bytes(hmac.new(app.state.w.secret, f"net:{ip}".encode(), hashlib.sha256).digest()[:7]) + 2**40  # never collides with a user id
+
+
+def visitor(req: Request, res: Response):
+    """Whoever is signed in, or a new private guest. Called only when something is about to be created, so crawlers leave no rows."""
+    try:
+        return me(req)
+    except HTTPException:
+        if not config.OPEN_ACCESS:
+            raise
+    db, name, sid = app.state.db, "guest-" + secrets.token_hex(8), secrets.token_urlsafe(32)
+    db.insert("users", name=name, pw="", admin=0, daily_items=config.GUEST_ITEMS, daily_bytes=config.GUEST_BYTES, net=network(req))
+    u = db.one("SELECT * FROM users WHERE name=?", name)
+    db.insert("sessions", token=hashlib.sha256(sid.encode()).hexdigest(), user_id=u["id"], expires=time.time() + GUEST_S)
+    res.set_cookie(COOKIE, sid, max_age=GUEST_S, httponly=True, secure=config.SECURE_COOKIES, samesite="lax", path="/")
+    return u
+
+
 def me(req: Request):
     sid = req.cookies.get(COOKIE, "")
     u = sid and app.state.db.one("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.disabled=0",
@@ -129,16 +163,14 @@ class Login(BaseModel):
 @app.post("/api/login")
 async def login(b: Login, req: Request):
     db, now = app.state.db, time.time()
-    ip = req.headers.get("fly-client-ip") or (req.client.host if req.client else "")
-    for key, cap in ((ip, 8), ("*", 60)):
-        app.state.fails[key] = [t for t in app.state.fails.get(key, []) if t > now - 900]
-        if len(app.state.fails[key]) >= cap:
-            raise HTTPException(429, {"code": "rate_limited", "title": "Too many tries.", "hint": "Wait 15 minutes."})
-    u = db.one("SELECT * FROM users WHERE name=? AND disabled=0", b.name.strip().lower())
+    ip = client_ip(req)
+    app.state.fails = {k: t for k, v in app.state.fails.items() if (t := [x for x in v if x > now - 900])}
+    if len(app.state.fails.get(ip, [])) >= 8:  # per address only: a site-wide cap would let strangers lock the owner out
+        raise HTTPException(429, {"code": "rate_limited", "title": "Too many tries.", "hint": "Wait 15 minutes."})
+    u = db.one("SELECT * FROM users WHERE name=? AND disabled=0 AND net IS NULL", b.name.strip().lower())
     ok = await asyncio.to_thread(check_pw, b.password, u["pw"] if u else NOBODY)
     if not (u and ok):
-        app.state.fails[ip].append(now)
-        app.state.fails["*"].append(now)
+        app.state.fails.setdefault(ip, []).append(now)
         raise HTTPException(401, {"code": "wrong_password", "title": "That didn't match.", "hint": "Check the name and password."})
     sid = secrets.token_urlsafe(32)
     db.insert("sessions", token=hashlib.sha256(sid.encode()).hexdigest(), user_id=u["id"], expires=now + SESSION_S)
@@ -156,10 +188,16 @@ async def logout(req: Request):
 
 
 @app.get("/api/me")
-async def whoami(u=Depends(me)):
+async def whoami(req: Request):
+    try:
+        u = me(req)
+    except HTTPException:
+        if not config.OPEN_ACCESS:
+            raise
+        u = {"id": 0, "name": "guest", "admin": 0, "net": 1, "daily_items": config.GUEST_ITEMS}
     used, r = app.state.db.used(u["id"]), app.state.h.report() if u["admin"] else {}
-    return {"name": u["name"], "admin": bool(u["admin"]), "ttl": config.FILE_TTL, "max_links": config.MAX_LINKS, "max_items": config.MAX_ITEMS,
-            "max_bytes": config.MAX_FILE_BYTES, "used": used, "daily_items": u["daily_items"],
+    return {"name": u["name"], "admin": bool(u["admin"]), "guest": bool(u["net"]), "ttl": config.FILE_TTL, "max_links": config.MAX_LINKS, "max_items": config.MAX_ITEMS,
+            "max_bytes": config.GUEST_FILE_BYTES if u["net"] else config.MAX_FILE_BYTES, "used": used, "daily_items": u["daily_items"],
             "stale": bool(r.get("last_daily") and r["stale"])}
 
 
@@ -176,21 +214,33 @@ def own(table, id_, u):
     return r
 
 
-def check_open(u):
+def check_open(u, new=False):
     db = app.state.db
     if db.flag("pause_jobs"):
         fail("paused", 503)
     used = db.used(u["id"])
     if used["items"] >= u["daily_items"] or used["bytes"] >= u["daily_bytes"]:
-        fail("quota", 429)
+        fail("visitor_quota" if u["net"] else "quota", 429)
+    if not u["net"]:
+        return
+    if db.used(OUT)["bytes"] >= config.DAILY_OUT_BYTES:
+        fail("site_quota", 429)
+    near, now = db.used(u["net"]), time.time()
+    if near["items"] >= config.NET_ITEMS or near["bytes"] >= config.NET_BYTES:
+        fail("visitor_quota", 429)
+    if new:
+        app.state.burst = {k: t for k, v in app.state.burst.items() if (t := [x for x in v if x > now - 600])}
+        if len(app.state.burst.get(u["net"], [])) >= config.NET_BURST:
+            fail("slow_down", 429)
+        app.state.burst.setdefault(u["net"], []).append(now)
 
 
 @app.post("/api/batches")
-async def create(b: NewBatch, u=Depends(me)):
+async def create(b: NewBatch, u=Depends(visitor)):
     db = app.state.db
     if old := db.one("SELECT id FROM batches WHERE user_id=? AND idem=?", u["id"], b.key):
         return view(old["id"])
-    check_open(u)
+    check_open(u, new=True)
     found = links.extract_urls(b.text)
     if not found:
         fail("bad_link")
@@ -233,7 +283,13 @@ def view(bid):
 
 
 @app.get("/api/batches")
-async def recent(u=Depends(me)):
+async def recent(req: Request):
+    try:
+        u = me(req)
+    except HTTPException:
+        if not config.OPEN_ACCESS:
+            raise
+        return []
     return [view(r["id"]) for r in app.state.db.all("SELECT id FROM batches WHERE user_id=? ORDER BY created DESC LIMIT 20", u["id"])]
 
 
@@ -261,7 +317,7 @@ async def save(bid: str, b: Save, u=Depends(me)):
         opt = next((o for o in json.loads(it["meta"])["options"] if o["q"] == q), None)
         if not opt:
             fail("quality_changed")
-        if opt.get("size") and opt["size"] > config.MAX_FILE_BYTES:
+        if opt.get("size") and opt["size"] > (config.GUEST_FILE_BYTES if u["net"] else config.MAX_FILE_BYTES):
             fail("too_large")
         if q.startswith("compat") and opt["convert"] == "yes" and db.flag("pause_convert"):
             fail("convert_paused", 503)
@@ -269,7 +325,7 @@ async def save(bid: str, b: Save, u=Depends(me)):
             continue
         todo.append((iid, q))
     if db.used(u["id"])["items"] + len(todo) > u["daily_items"]:
-        fail("quota", 429)
+        fail("visitor_quota" if u["net"] else "quota", 429)
     for iid, q in todo:
         await w.stop(iid)
         db.set("items", iid, status="queued", quality=q, stage=None, error=None, attempts=0, not_before=0, done=0, total=None, path=None, info=None, queued_at=time.time())
@@ -281,7 +337,7 @@ async def save(bid: str, b: Save, u=Depends(me)):
 @app.post("/api/links/{lid}/retry")
 async def retry_link(lid: str, u=Depends(me)):
     ln = own("links", lid, u)
-    check_open(u)
+    check_open(u, new=True)
     if ln["status"] == "failed" and ln["platform"] and ln["platform"] != "import":
         app.state.db.set("links", lid, status="queued", error=None)
         app.state.w.wake.set()
@@ -328,11 +384,15 @@ async def fetch(what: str, exp: int, sig: str):
         raise HTTPException(403, {"code": "link_expired", "title": "This download link has expired.", "hint": "Go back to the app and tap Save again."})
     db = app.state.db
     head = {"Cache-Control": "private, no-store"}
+    who = db.one(f"SELECT u.net FROM {'batches' if what.startswith('b_') else 'items'} t JOIN users u ON u.id=t.user_id WHERE t.id=?", what)
+    if who and who["net"] and db.used(OUT)["bytes"] >= config.DAILY_OUT_BYTES:
+        fail("site_quota", 429)
     if what.startswith("b_"):
         rows = db.all("SELECT i.*, l.pos FROM items i JOIN links l ON l.id=i.link_id WHERE i.batch_id=? AND i.quality IS NOT NULL ORDER BY l.pos, i.idx", what)
         if not any(r["status"] == "ready" for r in rows):
             fail("gone", 404)
-        return StreamingResponse(zip_stream(rows), media_type="application/zip", headers={**head, "Content-Disposition": 'attachment; filename="saveit.zip"'})
+        return StreamingResponse(zip_stream(rows), media_type="application/zip", headers={
+            **head, "Content-Disposition": 'attachment; filename="saveit.zip"', "X-Size": str(sum(r["done"] for r in rows if r["status"] == "ready"))})
     r = db.one("SELECT * FROM items WHERE id=? AND status='ready' AND expires>?", what, time.time())
     if not r:
         fail("gone", 404)
@@ -413,13 +473,14 @@ def small_get(url, proxy):
 
 
 @app.post("/api/import")
-async def import_file(req: Request, u=Depends(me)):
+async def import_file(req: Request, u=Depends(visitor)):
     """A file the person already has, for conversion. Kept apart from link results."""
-    check_open(u)
+    check_open(u, new=True)
+    top = config.GUEST_FILE_BYTES if u["net"] else config.MAX_FILE_BYTES
     db, name = app.state.db, req.query_params.get("name", "import")[:120]
     bid, lid, iid = new_id("b"), new_id("l"), new_id("i")
     size = int(req.headers.get("content-length") or 0)
-    if size > config.MAX_FILE_BYTES:
+    if size > top:
         fail("too_large", 413)
     if not app.state.w._room(size or 50 * config.MB):
         fail("storage_full", 507)
@@ -430,7 +491,7 @@ async def import_file(req: Request, u=Depends(me)):
         with open(d / "import", "wb") as f:
             async for chunk in req.stream():
                 done += len(chunk)
-                if done > config.MAX_FILE_BYTES:
+                if done > top:
                     fail("too_large", 413)
                 head = head or bytes(chunk[:512])
                 f.write(chunk)
@@ -457,7 +518,9 @@ async def health(_=Depends(admin_or_token)):
 
 
 @app.get("/api/status")
-async def status(_=Depends(me)):
+async def status(req: Request):
+    if not config.OPEN_ACCESS:
+        me(req)
     return [{k: c[k] for k in ("name", "status", "last_ok")} for c in app.state.h.report()["capabilities"]]
 
 

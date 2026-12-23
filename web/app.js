@@ -6,7 +6,7 @@ const SHARE_MAX = 80 * 1024 * 1024; // files above this are never held in browse
 const NAMES = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", x: "X", reddit: "Reddit", vimeo: "Vimeo", direct: "File", stream: "Stream", import: "Imported file", other: "Web page" };
 const SHAPES = { reel: "Reel", story: "Story", shorts: "Short", photo: "photos", video: "video", post: "post", short: "share link" };
 const ACTIVE = ["queued", "downloading", "converting"];
-let user = null, batch = null, timer = 0, delay = 800, sig = "";
+let flash = null, user = null, batch = null, timer = 0, delay = 800, sig = "";
 const choice = { off: new Set(), quality: {}, mode: localStorage.getItem("mode") || "compat" };
 const held = new Map(); // item id -> File waiting for the tap that opens the share sheet
 
@@ -37,7 +37,10 @@ async function api(path, body, method) {
   }
   const d = await r.json().catch(() => ({}));
   if (r.ok) return d;
-  if (r.status === 401 && d.code === "signed_out") { user = null; showLogin(); }
+  if (r.status === 401 && d.code === "signed_out") {
+    if (user?.guest) throw (flash = { code: "gone", title: "That batch isn't here any more.", hint: "If this keeps happening, allow cookies for this site." });
+    user = null; showLogin();
+  }
   throw { title: "Something went wrong in the app.", hint: "Try again.", ...d, code: d.code || "http" };
 }
 const errBox = (e) => h("div", { className: "err", role: "alert" }, h("b", {}, e.title), e.hint || "");
@@ -68,10 +71,10 @@ function showLogin() {
   const name = h("input", { name: "username", autocomplete: "username", value: "owner", autocapitalize: "none", required: true });
   const pw = h("input", { type: "password", name: "password", autocomplete: "current-password", required: true });
   const out = h("div"), btn = h("button", { className: "btn" }, "Sign in");
-  page(h("main", { className: "login" }, h("h1", {}, "Saveit"), h("p", { className: "soft" }, "Private. Only invited people can use it."),
+  page(h("main", { className: "login" }, h("h1", {}, "Saveit"), h("p", { className: "soft" }, "For the owner and invited people."),
     h("form", { onsubmit: async (e) => {
       e.preventDefault(); btn.disabled = true; out.replaceChildren();
-      try { user = await api("/api/login", { name: name.value, password: pw.value }); await boot(); } catch (x) { out.replaceChildren(errBox(x)); btn.disabled = false; pw.select(); }
+      try { await api("/api/login", { name: name.value, password: pw.value }); batch = null; await boot(); } catch (x) { out.replaceChildren(errBox(x)); btn.disabled = false; pw.select(); }
     } }, h("label", { className: "field" }, "Name", name), h("label", { className: "field" }, "Password", pw), out, btn)));
 }
 
@@ -109,6 +112,7 @@ async function showHome() {
       h("p", { className: "soft small" }, h("span", { className: "pickfile quiet" }, "Import a video to convert", file)), past,
       h("section", {}, h("p", { className: "soft small" }, "Save only what's yours or what you have permission to keep."))));
   read();
+  if (flash) { out.replaceChildren(errBox(flash)); flash = null; }
   try {
     const list = await api("/api/batches");
     if (list.length) { past.hidden = false; past.append(h("h2", {}, "Recent"), h("ul", { className: "list" }, list.map((b) => {
@@ -327,7 +331,7 @@ async function showStatus() {
             kv("Last 24 hours", `${d.ok_24h} worked, ${d.failures_24h.reduce((n, f) => n + f.n, 0)} didn't`), ...d.failures_24h.slice(0, 6).map((f) => kv(f.route, `${f.code.replaceAll("_", " ")}, ${count(f.links, "link")}`)), ...Object.entries(d.versions).map(([k, v]) => kv(k, v))),
           h("button", { className: "btn", disabled: d.running, onclick: async (e) => { e.target.disabled = true; e.target.textContent = "Checking"; await api("/api/health/check", undefined, "POST").catch(() => {}); timer = setTimeout(fill, 5000); } }, d.running ? "Checking" : "Check everything now")),
           h("section", {}, h("h2", {}, "Controls"), h("ul", { className: "list" }, flag("pause_jobs", "Pause new jobs", d.paused), flag("pause_convert", "Pause conversions", d.convert_paused)))] : []),
-        setup(), h("section", {}, h("button", { className: "quiet", onclick: async () => { await api("/api/logout", undefined, "POST").catch(() => {}); user = null; showLogin(); } }, "Sign out")),
+        setup(), h("section", {}, user.guest ? h("button", { className: "quiet", onclick: showLogin }, "Owner sign in") : h("button", { className: "quiet", onclick: async () => { await api("/api/logout", undefined, "POST").catch(() => {}); user = null; go(""); boot(); } }, "Sign out")),
       ].filter(Boolean));
       if (d.running) timer = setTimeout(fill, 5000);
     } catch (e) { if (e.code !== "signed_out") body.replaceChildren(errBox(e)); }
@@ -341,7 +345,7 @@ function setup() {
     h("li", {}, "In Shortcuts, make a new shortcut called Saveit. In its details, turn on Show in Share Sheet and accept URLs and Text."),
     h("li", {}, "Add Get URLs from Input."), h("li", {}, "Add Combine Text, with New Lines."), h("li", {}, "Add URL Encode."),
     h("li", {}, "Add Text. Type this, then insert the encoded text straight after it: ", h("code", {}, url)), h("li", {}, "Add Open URLs.")),
-  h("p", { className: "soft small" }, "To save here: share a post, tap Saveit, then Show media. The shortcut opens your default browser, so sign in there. For an icon, tap your browser's Share button, then Add to Home Screen.")];
+  h("p", { className: "soft small" }, "To save here: share a post, tap Saveit, then Show media. The shortcut opens your default browser. For an icon, tap your browser's Share button, then Add to Home Screen.")];
   const android = [h("p", {}, "In Chrome, open the menu and tap Install app or Add to Home screen, then Install. Saveit then appears when you share a link from another app."), h("p", { className: "soft small" }, "In Brave, do the same. If Saveit doesn't show up when you share, install it from Chrome, or copy the link and paste it here.")];
   return h("section", {}, h("h2", {}, IOS ? "Set up your iPhone" : "Set up your phone"), ...(IOS ? iphone : [h("p", {}, h("b", {}, "Android")), ...android, h("p", {}, h("b", {}, "iPhone")), ...iphone]));
 }

@@ -99,7 +99,7 @@ def _boot():
     s = Srv(("127.0.0.1", 0), Fixture)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     os.environ.update(TEST_ALLOW=f"127.0.0.1:{s.server_port}", SECURE_COOKIES="0", OWNER_PASSWORD="owner-pass", MAINT_TOKEN="maint-token",
-                      DATA_DIR=tempfile.mkdtemp(prefix="saveit-test-"), MAX_FILE_MB="5", MAX_LINKS="10")
+                      DATA_DIR=tempfile.mkdtemp(prefix="saveit-test-"), MAX_FILE_MB="5", MAX_LINKS="10", OPEN_ACCESS="0")
     return f"http://127.0.0.1:{s.server_port}"
 
 

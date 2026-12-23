@@ -3,7 +3,7 @@
 **State on 24 December 2026:** the app is complete and tested locally. It is not online yet.
 
 ## Done
-- Link recognition, extraction, egress guard, conversion, queue, expiry, sign-in, invitations
+- Link recognition, extraction, egress guard, conversion, queue, expiry, open access with limits, owner controls, invitations
 - Phone interface, Android share target, iPhone Shortcut steps, offline shell
 - Live capability checks, breaker, owner Status page with pause switches
 - Canary, promote and rollback logic, quarantine, daily workflow, optional Claude repair

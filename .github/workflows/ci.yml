@@ -22,7 +22,8 @@ jobs:
           docker exec s sh -c 'grep -q "^Uid:.10001" /proc/$(pgrep -f "python -m saveit" | head -1)/status 2>/dev/null || test "$(stat -c %U /data/saveit.db)" = app'
           curl -fs -c j -H 'x-saveit: 1' -H 'content-type: application/json' -d '{"password":"ci-only"}' localhost:8080/api/login
           curl -fs -b j localhost:8080/api/me
-          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/batches)" = 401
+          curl -fs localhost:8080/api/me | grep -q '"guest":true'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/health)" = 401
 
   # Every merge goes to the canary first, then production, and rolls itself back if a live check gets worse.
   ship:

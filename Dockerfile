@@ -14,6 +14,7 @@ COPY maint maint
 FROM base AS test
 RUN uv sync --locked
 COPY tests tests
+COPY .github .github
 RUN chown -R app /srv && setpriv --reuid=app --regid=app --clear-groups env HOME=/tmp python -m pytest -q -n 4 -p no:cacheprovider
 
 FROM base AS app

@@ -1,6 +1,6 @@
 # Saveit
 
-Private media saver for phones. One Python process (FastAPI, SQLite, ffmpeg) serves the API and a no-build web app. Read PROGRESS.md for the current state and DECISIONS.md before changing a design choice. `Universal_Downloader_Claude_Master_Prompt.md` is the product spec.
+Media saver for phones, open to anyone without an account. One Python process (FastAPI, SQLite, ffmpeg) serves the API and a no-build web app. Read PROGRESS.md for the current state and DECISIONS.md before changing a design choice. `Universal_Downloader_Claude_Master_Prompt.md` is the product spec.
 
 ## Commands
 - Run: `uv run --env-file .env python -m saveit`
@@ -23,5 +23,6 @@ Private media saver for phones. One Python process (FastAPI, SQLite, ffmpeg) ser
 - Database changes are additive only, because a rollback runs old code on the new file.
 - Media addresses, cookies and links people save never appear in logs, reports, issues or prompts.
 - The repository is public. Commit with the owner's GitHub no-reply address, never a personal one.
+- Visitors are guests (`users.net` is set). Anything that costs money or creates rows must go through `check_open` or `visitor`.
 - Never get around logins, human checks, DRM, private accounts or rate limits.
 - Update PROGRESS.md and TESTING.md when behaviour or evidence changes. Mark nothing as working without a live run.

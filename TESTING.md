@@ -23,7 +23,7 @@ Last updated 24 December 2026. "Live" means real links from the owner's Mac on a
 | HLS video | `.m3u8`, `.mpd` | yt-dlp | verified by hand | 8.5-minute public test stream. Too large for the daily check |
 | Reddit, Vimeo | post and video links | yt-dlp | requires connection | Both asked for a login |
 
-## Automated: 144 tests, about 30 seconds
+## Automated: 154 tests, about 50 seconds
 `uv run pytest -q -n 4`. Real server, child processes and ffmpeg, against a local fixture host.
 
 | Brief | Covered by |
@@ -34,6 +34,7 @@ Last updated 24 December 2026. "Live" means real links from the owner's Mac on a
 | No silent quality change | `test_no_silent_quality_change` |
 | Bad bytes: HTML as MP4, cut-off file, oversized, huge image | `test_bad_bytes_never_become_ready` |
 | Internet safety: private ranges, redirects, rebinding, odd ports, guests, second account, limits, expiry | `test_units.py`, `test_flow.py` |
+| Open access: private to each visitor, no owner controls, limits that survive clearing cookies, daily total | `test_open.py` |
 | Maintenance: healthy, missing sample, outage, broken adapter, stale check, no Claude token | `test_health.py`, `test_release.py` |
 
 ## Browsers
@@ -44,7 +45,7 @@ Last updated 24 December 2026. "Live" means real links from the owner's Mac on a
 | Android Chrome | Playwright Chromium, Pixel 7 profile | pass |
 | Android Brave | the real Brave engine on a Mac, Pixel 7 profile | pass |
 
-Journeys: share then sign in, pick and drop, lock and return, download, share sheet hand-off, a browser that refuses the share sheet, clipboard refusal, offline, keyboard, control names.
+Journeys: use without signing in, owner sign-in, share then sign in when closed, pick and drop, lock and return, download, share sheet hand-off, a browser that refuses the share sheet, clipboard refusal, offline, keyboard, control names.
 
 **Not covered by emulation, please try once on real phones:** the iOS share sheet really saving to Photos, the Shortcut, Android's share list, and installing from Brave.
 

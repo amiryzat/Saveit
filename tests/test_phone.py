@@ -20,11 +20,20 @@ PHONES = {"iphone": ("webkit", "iPhone 15", {}, None), "iphone-chrome": ("webkit
 
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
+    yield from serve(tmp_path_factory, OPEN_ACCESS="0")
+
+
+@pytest.fixture(scope="module")
+def open_site(tmp_path_factory):
+    yield from serve(tmp_path_factory, OPEN_ACCESS="1")
+
+
+def serve(tmp_path_factory, **extra):
     import socket
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    env = {**os.environ, "DATA_DIR": str(tmp_path_factory.mktemp("site")), "PORT": str(port)}
+    env = {**os.environ, "DATA_DIR": str(tmp_path_factory.mktemp("site")), "PORT": str(port), **extra}
     p = subprocess.Popen([sys.executable, "-m", "saveit"], env=env)
     for _ in range(80):
         try:
@@ -159,3 +168,17 @@ def test_keyboard_and_names(phone, site, host):
     assert phone.get_by_label("Quality for video 1").is_visible() and phone.get_by_role("radio", name="Compatible MP4").count() == 1
     unnamed = phone.evaluate("[...document.querySelectorAll('button,a,select,input,textarea')].filter(e => !(e.ariaLabel || e.textContent.trim() || e.labels?.length)).length")
     assert unnamed == 0
+
+
+def test_no_sign_in_when_open(phone, open_site, host):
+    phone.goto(open_site + "/#u=" + quote(f"{host}/p1.jpg", safe=""))
+    phone.get_by_role("button", name="Show media").click()
+    phone.get_by_role("button", name="Get 1 item").click()
+    phone.get_by_text("1 file ready, ").wait_for()
+    phone.reload()
+    phone.get_by_text("1 file ready, ").wait_for()
+    phone.goto(open_site + "/#status")
+    phone.get_by_role("button", name="Owner sign in").click()
+    phone.get_by_label("Password").fill("owner-pass")
+    phone.get_by_role("button", name="Sign in").click()
+    phone.get_by_text("Pause new jobs").wait_for()
