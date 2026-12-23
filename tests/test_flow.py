@@ -1,7 +1,6 @@
+import asyncio
 import io
 import json
-import os
-import subprocess
 import time
 import zipfile
 
@@ -120,7 +119,13 @@ def test_zip_lists_what_is_missing(client, host, carousel, monkeypatch):
     assert "MISSING.txt" in z.namelist() and "paused" in z.read("MISSING.txt").decode()
 
 
-def test_cancel_stops_the_transfer_and_cleans_up(client, host):
+def test_cancel_stops_the_transfer_and_cleans_up(client, host, monkeypatch):
+    real, children = asyncio.create_subprocess_exec, []
+
+    async def spy(*cmd, **k):
+        children.append(await real(*cmd, **k))
+        return children[-1]
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", spy)
     b = paste(client, f"{host}/slow/sound.mp4")
     it = items(b)[0]
     client.post(f"/api/batches/{b['id']}/save", json={"items": {it["id"]: "best"}})
@@ -128,7 +133,10 @@ def test_cancel_stops_the_transfer_and_cleans_up(client, host):
     client.post(f"/api/items/{it['id']}/cancel")
     b = client.get(f"/api/batches/{b['id']}").json()
     assert items(b)[0]["status"] == "cancelled" and not any(f.is_file() for f in config.FILES.rglob("*"))
-    assert "saveit.extract" not in subprocess.run(["pgrep", "-lf", f"^{os.getpid()}"], capture_output=True, text=True).stdout
+    end = time.time() + 5
+    while any(c.returncode is None for c in children) and time.time() < end:
+        time.sleep(0.05)
+    assert len(children) >= 2 and all(c.returncode is not None for c in children)  # resolve, then the cancelled download
 
 
 def test_restart_resumes_without_repeating(client, host):
