@@ -14,3 +14,4 @@ Each entry: what, why, and what would change it. Checked December 2026.
 10. **No framework or build step for the page.** About 400 lines of JavaScript. Nothing to upgrade, and the policy can forbid inline code entirely.
 11. **Two-day wait before taking new extractor releases,** waived when something is broken. Lets others find a bad release first.
 12. **Claude is the last step, not the first.** Checks, updates and rollback are plain code. Claude runs only if something is reproducibly broken and an update did not fix it, with no deployment secrets, and can only open a draft pull request.
+13. **The repository is public, by the owner's choice** (24 December 2026, replacing the brief's private repository). So passwords, tokens, cookies and what people save never enter commits, workflow logs, issues or artifacts. The app's address is public too, and sign-in protects it. The repair job reads only maintenance issues and no comments, because anyone can write those.

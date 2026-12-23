@@ -113,5 +113,5 @@ jobs:
           prompt: "Follow maint/repair.md exactly. The evidence is in report.json."
           claude_args: >-
             --max-turns 40
-            --allowedTools "Read,Grep,Glob,Edit(saveit/**),Edit(tests/**),Write(tests/**),Bash(uv run pytest:*),Bash(git checkout -b repair/:*),Bash(git add saveit tests:*),Bash(git commit:*),Bash(git push origin repair/:*),Bash(gh pr create --draft:*),Bash(gh pr list:*),Bash(gh issue list:*),Bash(gh issue comment:*)"
+            --allowedTools "Read,Grep,Glob,Edit(saveit/**),Edit(tests/**),Write(tests/**),Bash(uv run pytest:*),Bash(git checkout -b repair/:*),Bash(git add saveit tests:*),Bash(git commit:*),Bash(git push origin repair/:*),Bash(gh pr create --draft:*),Bash(gh pr list:*),Bash(gh issue list --label maintenance:*),Bash(gh issue comment:*)"
             --disallowedTools "Edit(.github/**),Edit(maint/**),Edit(saveit/app.py),Edit(saveit/egress.py),Edit(saveit/config.py),WebFetch,WebSearch"

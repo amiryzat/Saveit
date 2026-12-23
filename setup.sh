@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # First deployment, start to finish. Run it once, after `flyctl auth login` and `gh auth login`.
-# It creates two Fly apps, a private GitHub repository, the secrets and the daily schedule. Secrets are never printed.
+# It creates two Fly apps, the GitHub secrets, the switches and the daily schedule. Secrets are never printed.
 set -euo pipefail
 cd "$(dirname "$0")"
 for c in flyctl gh git curl openssl; do command -v "$c" >/dev/null || { echo "Missing: $c   (brew install flyctl gh)"; exit 1; }; done
@@ -31,9 +31,7 @@ flyctl deploy -c fly.toml --remote-only --ha=false --yes
 
 git add fly.toml fly.staging.toml
 git diff --cached --quiet || git commit -qm "Name the Fly apps"
-git remote get-url origin >/dev/null 2>&1 || gh repo create "$app" --private --source . --remote origin
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
-[ "$(gh repo view --json visibility --jq .visibility)" = PRIVATE ] || { echo "The repository must be private."; exit 1; }
 flyctl tokens create org --org "$org" --name saveit-actions --expiry 8760h | tail -1 | gh secret set FLY_API_TOKEN --repo "$repo"
 printf %s "$token" | gh secret set MAINT_TOKEN --repo "$repo"
 gh variable set SAVEIT_URL --repo "$repo" --body "https://$app.fly.dev"

@@ -27,7 +27,7 @@ Between checks, three different links failing the same way within 30 minutes pau
 | Stop new jobs or conversions | Switches on the Status page |
 | Turn on Claude repairs | `claude setup-token`, `gh secret set CLAUDE_CODE_OAUTH_TOKEN`, `gh variable set CLAUDE_REPAIR --body true` |
 
-GitHub turns off schedules in public repositories after 60 days without activity. This one is private, but the overdue notice covers it either way.
+GitHub turns off schedules in public repositories after 60 days without activity. This one is public. Version updates count as activity, and if the schedule still stops, the overdue notice shows it. Turn it back on with `gh workflow enable Daily`.
 
 ## When something breaks
 - **One feature "Failing now":** wait for the next update, or force one. Then read the draft pull request, if any.

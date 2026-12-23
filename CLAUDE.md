@@ -22,5 +22,6 @@ Private media saver for phones. One Python process (FastAPI, SQLite, ffmpeg) ser
 - Preview options come from yt-dlp's selector (`_pick`), so what is shown is what is saved. Never lower quality silently.
 - Database changes are additive only, because a rollback runs old code on the new file.
 - Media addresses, cookies and links people save never appear in logs, reports, issues or prompts.
+- The repository is public. Commit with the owner's GitHub no-reply address, never a personal one.
 - Never get around logins, human checks, DRM, private accounts or rate limits.
 - Update PROGRESS.md and TESTING.md when behaviour or evidence changes. Mark nothing as working without a live run.

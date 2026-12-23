@@ -190,7 +190,7 @@ def main():
     if cmd == "check":
         r = run_check(env("SAVEIT_URL"), env("MAINT_TOKEN"), daily=dt.datetime.now(dt.UTC).date().isoformat())
         broken = [c["name"] for c in r["capabilities"] if c["status"] == "temporarily_degraded"]
-        Path("report.json").write_text(json.dumps({"broken": broken, "last_run": r["last_run"], "capabilities": r["capabilities"], "failures_24h": r["failures_24h"]}, indent=1))
+        Path("report.json").write_text(json.dumps({"broken": broken, "last_run": r["last_run"], "capabilities": r["capabilities"]}, indent=1))  # public artifact: nothing about what people saved
         output(broken=json.dumps(broken), infra=str(bool(r["last_run"]["infrastructure_problem"])).lower())
     elif cmd == "bump":
         moved = bump("--now" in args)

@@ -7,7 +7,7 @@ flyctl auth login      # Fly asks for a card before it allows apps
 gh auth login
 ./setup.sh
 ```
-`setup.sh` picks a free app name, creates the production app and its canary, sets the secrets, deploys both, creates a **private** GitHub repository, stores the deploy token there, turns the daily schedule on and starts the first check. It asks for one thing: the password you will sign in with.
+`setup.sh` picks a free app name, creates the production app and its canary, sets the secrets, deploys both, stores the deploy token in this GitHub repository, turns the daily schedule on and starts the first check. It asks for one thing: the password you will sign in with.
 
 ## After that
 Push to `main`. CI runs the suite inside the production image, then the canary, then production, with automatic rollback.
@@ -61,4 +61,4 @@ Rates from [Fly's pricing page](https://fly.io/docs/about/pricing/), December 20
 | Canary and stopped storage | about $0.40 | about $0.40 |
 | **Total** | **about $3** | **about $19** |
 
-Fly's plan with a card on file includes $5 of usage a month, so personal use may cost nothing. GitHub Actions uses roughly 5 to 10 minutes a day from the 2,000 free minutes private repositories get. Claude repairs use your existing plan and only on broken days. Fly has no hard spending cap, so set a billing alert there. The daily byte limit and the idle shutdown are the real brakes.
+Fly's plan with a card on file includes $5 of usage a month, so personal use may cost nothing. GitHub Actions is free for public repositories. Claude repairs use your existing plan and only on broken days. Fly has no hard spending cap, so set a billing alert there. The daily byte limit and the idle shutdown are the real brakes.
